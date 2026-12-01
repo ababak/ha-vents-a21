@@ -1,5 +1,5 @@
 {
-  "domain": "vents_a21",
+  "domain": "vents_a21_modbus",
   "name": "Vents A21",
   "codeowners": ["@ababak"],
   "config_flow": true,

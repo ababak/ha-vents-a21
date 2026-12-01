@@ -1,6 +1,6 @@
 """Constants for the Vents A21 integration."""
 
-DOMAIN = "vents_a21"
+DOMAIN = "vents_a21_modbus"
 MANUFACTURER = "Vents"
 MODEL = "A21"
 

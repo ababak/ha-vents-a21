@@ -28,7 +28,7 @@ Version 0.1.0. Reading is checked against a register dump of a real unit
 HACS: add this repository as a custom repository of type *Integration*,
 install **Vents A21**, restart Home Assistant.
 
-Manually: copy `custom_components/vents_a21` into `config/custom_components/`
+Manually: copy `custom_components/vents_a21_modbus` into `config/custom_components/`
 and restart Home Assistant.
 
 Then go to **Settings > Devices & services > Add integration > Vents A21** and
@@ -60,11 +60,18 @@ started by the switch inputs, not over Modbus.
 
 ## Development
 
+Needs [uv](https://docs.astral.sh/uv/) and `make`; uv fetches Python 3.14 if
+needed. Run `make` to list the tasks.
+
 ```bash
-python3.14 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
-.venv/bin/pytest
+make install   # .venv with the test and lint dependencies (uv sync)
+make check     # ruff + pytest
+make brand     # brand/icon*.png from assets/brand/mark.svg
 ```
 
 `tests/probe_2026_12_01.json` is a dump of a real unit that the tests replay.
-The device library in `custom_components/vents_a21/device/` does not import
+`make fixture HOST=<unit ip>` saves a new one from your unit (read-only, needs
+no other Modbus client connected); `make probe HOST=<unit ip>` prints what the
+unit reports.
+The device library in `custom_components/vents_a21_modbus/device/` does not import
 Home Assistant and can be used on its own.

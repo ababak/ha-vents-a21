@@ -5,7 +5,7 @@ from datetime import datetime
 from modbus_connection.mock import MockModbusUnit
 import pytest
 
-from custom_components.vents_a21.device import (
+from custom_components.vents_a21_modbus.device import (
     AlarmState,
     BypassMode,
     FilterState,

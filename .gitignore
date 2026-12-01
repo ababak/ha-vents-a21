@@ -2,3 +2,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
+
+# Vendor manual, kept locally as a primary source; not ours to redistribute.
+docs/*.pdf
+
+# Dependency versions are resolved fresh on each `make install`.
+uv.lock

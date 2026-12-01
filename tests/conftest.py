@@ -10,7 +10,7 @@ from modbus_connection.mock import MockModbusConnection, MockModbusUnit
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.vents_a21.const import CONF_UNIT_ID, DOMAIN
+from custom_components.vents_a21_modbus.const import CONF_UNIT_ID, DOMAIN
 
 PROBE = Path(__file__).parent / "probe_2026_12_01.json"
 
@@ -59,9 +59,9 @@ def shared_unit(unit: MockModbusUnit) -> Iterator[MockModbusUnit]:
         yield unit
 
     with (
-        patch("custom_components.vents_a21.async_get_unit", return_value=unit),
+        patch("custom_components.vents_a21_modbus.async_get_unit", return_value=unit),
         patch(
-            "custom_components.vents_a21.config_flow.async_get_temporary_unit",
+            "custom_components.vents_a21_modbus.config_flow.async_get_temporary_unit",
             temporary_unit,
         ),
     ):
