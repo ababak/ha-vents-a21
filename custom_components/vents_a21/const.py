@@ -1,0 +1,13 @@
+"""Constants for the Vents A21 integration."""
+
+DOMAIN = "vents_a21"
+MANUFACTURER = "Vents"
+MODEL = "A21"
+
+DEFAULT_NAME = "Vents A21"
+DEFAULT_PORT = 502
+DEFAULT_UNIT_ID = 1
+# The unit drops a Modbus TCP connection that stays idle for 30 seconds.
+SCAN_INTERVAL = 10
+
+CONF_UNIT_ID = "unit_id"

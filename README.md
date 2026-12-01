@@ -1,0 +1,70 @@
+# Vents A21 for Home Assistant
+
+Local Modbus TCP integration for Vents (Blauberg) air handling units with the
+**A21 automation**, such as the VUT ... V5B EC series.
+
+It is built on the Modbus approach Home Assistant introduced in 2026: the
+register map lives in a small device library on top of
+[`modbus-connection`](https://home-assistant-libs.github.io/modbus-connection/),
+and the TCP link is taken from the core `modbus` integration, which shares one
+connection between every consumer. That matters here, because the unit accepts
+**a single Modbus TCP connection** and drops it after 30 idle seconds.
+
+## Status
+
+Version 0.1.0. Reading is checked against a register dump of a real unit
+(firmware 0.43). The automated tests cover writing against a simulated unit;
+**commands have not yet been confirmed on real hardware.**
+
+## Requirements
+
+- Home Assistant 2026.10 or newer (developed against 2026.10 and 2026.11).
+- The unit reachable over Wi-Fi or Ethernet, Modbus TCP on port 502.
+- No other Modbus TCP client connected to the unit. Remove any YAML `modbus:`
+  hub that points at it.
+
+## Installation
+
+HACS: add this repository as a custom repository of type *Integration*,
+install **Vents A21**, restart Home Assistant.
+
+Manually: copy `custom_components/vents_a21` into `config/custom_components/`
+and restart Home Assistant.
+
+Then go to **Settings > Devices & services > Add integration > Vents A21** and
+enter the unit's IP address. Port 502 and Modbus address 1 are the defaults.
+
+## Entities
+
+| Entity | What it does |
+| --- | --- |
+| Fan | On/standby, preset speeds 1 to 3 (up to 5 if the unit has them), free percentage (manual speed mode) |
+| Climate | Target temperature 15 to 30 °C, mode: fan only / heat / cool / auto, current action |
+| Sensors | Outdoor, supply, extract and exhaust air temperatures, fan speed and rotation, heater output, bypass position, filter state and countdown, alarm state and active alarm codes, timer countdown, operating time, clock battery |
+| Binary sensors | Alarm, warning, filter, heater, Boost, fireplace mode; raw controller inputs (disabled by default) |
+| Switches | Timer, week schedule |
+| Selects | Control mode (ventilation / heating / cooling / auto, as in the vendor's app), bypass mode, timer speed |
+| Numbers | Timer duration, filter replacement interval; fan percentages of each speed and Boost delays (disabled by default) |
+| Buttons | Reset filter timer, reset alarms, synchronize clock (disabled by default) |
+
+Sensors for hardware the unit lacks are not created: humidity, CO2, PM2.5 and
+VOC probes, the control panel and return water probes, air flow (constant-flow
+units only), duct pressure (constant-pressure units only) and the cooler.
+After fitting such hardware, reload the integration.
+
+Not exposed: factory reset (on purpose), the week schedule's periods, PID
+coefficients and the other engineering-menu settings.
+
+Boost and fireplace mode are read-only in the unit's Modbus table: they are
+started by the switch inputs, not over Modbus.
+
+## Development
+
+```bash
+python3.14 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
+.venv/bin/pytest
+```
+
+`tests/probe_2026_12_01.json` is a dump of a real unit that the tests replay.
+The device library in `custom_components/vents_a21/device/` does not import
+Home Assistant and can be used on its own.

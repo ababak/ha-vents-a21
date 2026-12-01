@@ -1,0 +1,173 @@
+"""Tests for the integration as Home Assistant sees it."""
+
+from modbus_connection import ModbusTimeoutError
+from modbus_connection.mock import MockModbusUnit
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+
+
+@pytest.fixture
+async def loaded(
+    hass: HomeAssistant, shared_unit: MockModbusUnit, config_entry: MockConfigEntry
+) -> MockConfigEntry:
+    """The integration, set up against the mock unit."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    return config_entry
+
+
+async def test_states(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    """The entities show what the unit reported."""
+    assert loaded.state is ConfigEntryState.LOADED
+
+    fan = hass.states.get("fan.vents_a21")
+    assert fan.state == "on"
+    assert fan.attributes["preset_mode"] == "speed_1"
+    assert fan.attributes["preset_modes"] == ["speed_1", "speed_2", "speed_3"]
+    assert fan.attributes["percentage"] == 40
+
+    climate = hass.states.get("climate.vents_a21_air_temperature")
+    assert climate.state == "heat"
+    assert climate.attributes["hvac_action"] == "heating"
+    assert climate.attributes["temperature"] == 22
+    assert climate.attributes["current_temperature"] == 22.0
+    assert climate.attributes["hvac_modes"] == ["off", "fan_only", "heat", "auto"]
+
+    assert hass.states.get("sensor.vents_a21_outdoor_air_temperature").state == "-3.0"
+    assert hass.states.get("sensor.vents_a21_extract_air_temperature").state == "15.2"
+    assert hass.states.get("sensor.vents_a21_heater_output").state == "72"
+    assert hass.states.get("sensor.vents_a21_filter_state").state == "replace"
+    assert hass.states.get("sensor.vents_a21_alarm_state").state == "warning"
+    assert hass.states.get("sensor.vents_a21_alarm_codes").state == "40"
+    assert hass.states.get("binary_sensor.vents_a21_warning").state == "on"
+    assert hass.states.get("binary_sensor.vents_a21_alarm").state == "off"
+    assert hass.states.get("binary_sensor.vents_a21_filter").state == "on"
+    assert hass.states.get("binary_sensor.vents_a21_heater").state == "on"
+    assert hass.states.get("switch.vents_a21_timer").state == "off"
+    assert hass.states.get("select.vents_a21_bypass_mode").state == "auto"
+    mode = hass.states.get("select.vents_a21_control_mode")
+    assert mode.state == "heating"
+    assert mode.attributes["options"] == ["ventilation", "heating", "cooling", "auto"]
+    assert hass.states.get("number.vents_a21_timer_duration").state == "30"
+
+
+async def test_absent_hardware_gets_no_entities(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    """Probes the unit lacks, and speeds it does not have, are left out."""
+    unique_ids = {
+        entry.unique_id.removeprefix(f"{loaded.entry_id}_")
+        for entry in er.async_entries_for_config_entry(
+            er.async_get(hass), loaded.entry_id
+        )
+    }
+
+    assert {"outdoor_temperature", "supply_speed_3", "ventilation"} <= unique_ids
+    assert not unique_ids & {
+        "humidity",
+        "co2",
+        "pm25",
+        "voc",
+        "external_temperature",
+        "water_temperature",
+        "supply_air_flow",
+        "supply_pressure",
+        "cooler_active",
+        "supply_speed_4",
+        "extract_speed_5",
+    }
+
+
+async def test_commands(
+    hass: HomeAssistant, loaded: MockConfigEntry, writes: list
+) -> None:
+    """Services reach the unit as the writes the table names."""
+    calls = [
+        ("fan", "set_preset_mode", "fan.vents_a21", {"preset_mode": "speed_2"}),
+        ("fan", "set_percentage", "fan.vents_a21", {"percentage": 65}),
+        ("fan", "turn_off", "fan.vents_a21", {}),
+        (
+            "climate",
+            "set_temperature",
+            "climate.vents_a21_air_temperature",
+            {"temperature": 24},
+        ),
+        (
+            "climate",
+            "set_hvac_mode",
+            "climate.vents_a21_air_temperature",
+            {"hvac_mode": "fan_only"},
+        ),
+        ("switch", "turn_on", "switch.vents_a21_timer", {}),
+        ("select", "select_option", "select.vents_a21_bypass_mode", {"option": "open"}),
+        ("number", "set_value", "number.vents_a21_timer_duration", {"value": 90}),
+        ("button", "press", "button.vents_a21_reset_filter_timer", {}),
+        ("button", "press", "button.vents_a21_reset_alarms", {}),
+        (
+            "select",
+            "select_option",
+            "select.vents_a21_control_mode",
+            {"option": "auto"},
+        ),
+    ]
+    for domain, service, entity_id, data in calls:
+        await hass.services.async_call(
+            domain, service, {"entity_id": entity_id, **data}, blocking=True
+        )
+
+    assert writes == [
+        ("holding", 2, [2]),
+        ("holding", 17, [65]),
+        ("holding", 2, [255]),
+        ("coil", 0, [True]),
+        ("coil", 0, [False]),
+        ("holding", 44, [24]),
+        ("holding", 43, [0]),
+        ("coil", 0, [True]),
+        ("coil", 1, [True]),
+        ("holding", 74, [1]),
+        ("holding", 51, [1 << 8 | 30]),
+        ("coil", 17, [True]),
+        ("coil", 18, [True]),
+        ("holding", 43, [3]),
+    ]
+    # The factory reset coil is never touched.
+    assert ("coil", 19, [True]) not in writes
+    assert hass.states.get("fan.vents_a21").state == "on"
+    assert hass.states.get("climate.vents_a21_air_temperature").state == "auto"
+    assert hass.states.get("select.vents_a21_control_mode").state == "auto"
+
+
+async def test_refused_command_raises(
+    hass: HomeAssistant, loaded: MockConfigEntry, shared_unit: MockModbusUnit
+) -> None:
+    """A write the unit does not take surfaces as an error to the user."""
+    shared_unit.fail_write(0, ModbusTimeoutError("no answer"), register_type="coil")
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "fan", "turn_off", {"entity_id": "fan.vents_a21"}, blocking=True
+        )
+
+
+async def test_setup_retries_while_unit_is_silent(
+    hass: HomeAssistant, shared_unit: MockModbusUnit, config_entry: MockConfigEntry
+) -> None:
+    """A unit that does not answer leaves the entry waiting, not failed."""
+    shared_unit.fail_requests(ModbusTimeoutError("no answer"))
+    config_entry.add_to_hass(hass)
+
+    assert not await hass.config_entries.async_setup(config_entry.entry_id)
+    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_unload(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    """The entry unloads cleanly."""
+    assert await hass.config_entries.async_unload(loaded.entry_id)
+    assert loaded.state is ConfigEntryState.NOT_LOADED

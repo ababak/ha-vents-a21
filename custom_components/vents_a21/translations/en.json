@@ -1,0 +1,306 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This unit is already configured."
+    },
+    "error": {
+      "cannot_connect": "The unit did not answer. Check the address, and that no other Modbus client is connected: the unit accepts only one Modbus TCP connection at a time.",
+      "unsupported_device": "The device answered, but it does not report itself as an A21 controller."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Modbus address"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the unit.",
+          "port": "Modbus TCP port, 502 unless changed.",
+          "unit_id": "Modbus address set in the unit, 1 by default."
+        },
+        "description": "Connect to a Vents ventilation unit with the A21 automation over Modbus TCP."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "name": "Alarm"
+      },
+      "boost_active": {
+        "name": "Boost"
+      },
+      "boost_switch": {
+        "name": "Boost switch input"
+      },
+      "cooler_active": {
+        "name": "Cooler"
+      },
+      "extract_filter_pressure_switch": {
+        "name": "Extract filter pressure switch"
+      },
+      "filter": {
+        "name": "Filter"
+      },
+      "fire_alarm_input": {
+        "name": "Fire alarm input"
+      },
+      "fireplace_active": {
+        "name": "Fireplace mode"
+      },
+      "fireplace_switch": {
+        "name": "Fireplace switch input"
+      },
+      "heater_active": {
+        "name": "Heater"
+      },
+      "heater_purge": {
+        "name": "Heater purge"
+      },
+      "main_heater_thermostat": {
+        "name": "Heater thermostat input"
+      },
+      "preheater_thermostat": {
+        "name": "Preheater thermostat input"
+      },
+      "supply_filter_pressure_switch": {
+        "name": "Supply filter pressure switch"
+      },
+      "warning": {
+        "name": "Warning"
+      }
+    },
+    "button": {
+      "reset_alarms": {
+        "name": "Reset alarms"
+      },
+      "reset_filter_timer": {
+        "name": "Reset filter timer"
+      },
+      "sync_clock": {
+        "name": "Synchronize clock"
+      }
+    },
+    "climate": {
+      "air_temperature": {
+        "name": "Air temperature"
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "speed_1": "Speed 1",
+              "speed_2": "Speed 2",
+              "speed_3": "Speed 3",
+              "speed_4": "Speed 4",
+              "speed_5": "Speed 5"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "boost_extract_speed": {
+        "name": "Boost extract fan"
+      },
+      "boost_off_delay": {
+        "name": "Boost switch-off delay"
+      },
+      "boost_on_delay": {
+        "name": "Boost switch-on delay"
+      },
+      "boost_supply_speed": {
+        "name": "Boost supply fan"
+      },
+      "extract_speed_1": {
+        "name": "Speed 1 extract fan"
+      },
+      "extract_speed_2": {
+        "name": "Speed 2 extract fan"
+      },
+      "extract_speed_3": {
+        "name": "Speed 3 extract fan"
+      },
+      "extract_speed_4": {
+        "name": "Speed 4 extract fan"
+      },
+      "extract_speed_5": {
+        "name": "Speed 5 extract fan"
+      },
+      "filter_interval": {
+        "name": "Filter replacement interval"
+      },
+      "fireplace_extract_speed": {
+        "name": "Fireplace mode extract fan"
+      },
+      "fireplace_supply_speed": {
+        "name": "Fireplace mode supply fan"
+      },
+      "supply_speed_1": {
+        "name": "Speed 1 supply fan"
+      },
+      "supply_speed_2": {
+        "name": "Speed 2 supply fan"
+      },
+      "supply_speed_3": {
+        "name": "Speed 3 supply fan"
+      },
+      "supply_speed_4": {
+        "name": "Speed 4 supply fan"
+      },
+      "supply_speed_5": {
+        "name": "Speed 5 supply fan"
+      },
+      "timer_duration": {
+        "name": "Timer duration"
+      }
+    },
+    "select": {
+      "bypass_mode": {
+        "name": "Bypass mode",
+        "state": {
+          "auto": "Automatic",
+          "closed": "Closed",
+          "open": "Open"
+        }
+      },
+      "operation_mode": {
+        "name": "Control mode",
+        "state": {
+          "auto": "Auto",
+          "cooling": "Cooling",
+          "heating": "Heating",
+          "ventilation": "Ventilation"
+        }
+      },
+      "timer_speed": {
+        "name": "Timer speed",
+        "state": {
+          "speed_1": "Speed 1",
+          "speed_2": "Speed 2",
+          "speed_3": "Speed 3",
+          "speed_4": "Speed 4",
+          "speed_5": "Speed 5",
+          "standby": "Standby"
+        }
+      }
+    },
+    "sensor": {
+      "alarm_codes": {
+        "name": "Alarm codes"
+      },
+      "alarm_state": {
+        "name": "Alarm state",
+        "state": {
+          "alarm": "Alarm",
+          "none": "None",
+          "warning": "Warning"
+        }
+      },
+      "bypass_position": {
+        "name": "Bypass position"
+      },
+      "control_temperature": {
+        "name": "Control temperature"
+      },
+      "exhaust_temperature": {
+        "name": "Exhaust air temperature"
+      },
+      "external_co2": {
+        "name": "External carbon dioxide"
+      },
+      "external_humidity": {
+        "name": "External humidity"
+      },
+      "external_pm25": {
+        "name": "External PM2.5"
+      },
+      "external_temperature": {
+        "name": "Control panel temperature"
+      },
+      "external_voc": {
+        "name": "External VOC level"
+      },
+      "extract_air_flow": {
+        "name": "Extract air flow"
+      },
+      "extract_fan_rpm": {
+        "name": "Extract fan rotation"
+      },
+      "extract_fan_speed": {
+        "name": "Extract fan speed"
+      },
+      "extract_pressure": {
+        "name": "Extract duct pressure"
+      },
+      "extract_temperature": {
+        "name": "Extract air temperature"
+      },
+      "filter_state": {
+        "name": "Filter state",
+        "state": {
+          "clean": "Clean",
+          "extract_dirty": "Extract filter dirty",
+          "replace": "Replace filters",
+          "supply_dirty": "Supply filter dirty"
+        }
+      },
+      "filter_timer_days": {
+        "name": "Filter replacement in"
+      },
+      "main_heater_output": {
+        "name": "Heater output"
+      },
+      "operating_hours": {
+        "name": "Operating time"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor air temperature"
+      },
+      "preheater_output": {
+        "name": "Preheater output"
+      },
+      "rtc_battery_voltage": {
+        "name": "Clock battery"
+      },
+      "supply_air_flow": {
+        "name": "Supply air flow"
+      },
+      "supply_fan_rpm": {
+        "name": "Supply fan rotation"
+      },
+      "supply_fan_speed": {
+        "name": "Supply fan speed"
+      },
+      "supply_pressure": {
+        "name": "Supply duct pressure"
+      },
+      "supply_setpoint": {
+        "name": "Supply air setpoint"
+      },
+      "supply_temperature": {
+        "name": "Supply air temperature"
+      },
+      "timer_remaining": {
+        "name": "Timer remaining"
+      },
+      "voc": {
+        "name": "VOC level"
+      },
+      "water_temperature": {
+        "name": "Return water temperature"
+      }
+    },
+    "switch": {
+      "timer": {
+        "name": "Timer"
+      },
+      "week_schedule": {
+        "name": "Week schedule"
+      }
+    }
+  }
+}

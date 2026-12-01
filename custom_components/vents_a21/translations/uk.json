@@ -1,0 +1,306 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Цю установку вже налаштовано."
+    },
+    "error": {
+      "cannot_connect": "Установка не відповіла. Перевірте адресу і чи не підключений інший Modbus-клієнт: установка приймає лише одне Modbus TCP-зʼєднання.",
+      "unsupported_device": "Пристрій відповів, але не повідомляє про себе як про контролер A21."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "host": "Хост",
+          "port": "Порт",
+          "unit_id": "Адреса Modbus"
+        },
+        "data_description": {
+          "host": "IP-адреса або імʼя хоста установки.",
+          "port": "Порт Modbus TCP, 502, якщо не змінювали.",
+          "unit_id": "Адреса Modbus, задана в установці, типово 1."
+        },
+        "description": "Підключення до вентиляційної установки Vents з автоматикою A21 через Modbus TCP."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "name": "Аварія"
+      },
+      "boost_active": {
+        "name": "Boost"
+      },
+      "boost_switch": {
+        "name": "Вхід вимикача Boost"
+      },
+      "cooler_active": {
+        "name": "Охолоджувач"
+      },
+      "extract_filter_pressure_switch": {
+        "name": "Реле тиску витяжного фільтра"
+      },
+      "filter": {
+        "name": "Фільтри"
+      },
+      "fire_alarm_input": {
+        "name": "Вхід пожежної сигналізації"
+      },
+      "fireplace_active": {
+        "name": "Режим Камін"
+      },
+      "fireplace_switch": {
+        "name": "Вхід вимикача Камін"
+      },
+      "heater_active": {
+        "name": "Нагрівач"
+      },
+      "heater_purge": {
+        "name": "Продування нагрівача"
+      },
+      "main_heater_thermostat": {
+        "name": "Вхід термостата нагрівача"
+      },
+      "preheater_thermostat": {
+        "name": "Вхід термостата попереднього нагрівання"
+      },
+      "supply_filter_pressure_switch": {
+        "name": "Реле тиску припливного фільтра"
+      },
+      "warning": {
+        "name": "Попередження"
+      }
+    },
+    "button": {
+      "reset_alarms": {
+        "name": "Скинути аварії"
+      },
+      "reset_filter_timer": {
+        "name": "Скинути таймер фільтрів"
+      },
+      "sync_clock": {
+        "name": "Синхронізувати годинник"
+      }
+    },
+    "climate": {
+      "air_temperature": {
+        "name": "Температура повітря"
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "speed_1": "Швидкість 1",
+              "speed_2": "Швидкість 2",
+              "speed_3": "Швидкість 3",
+              "speed_4": "Швидкість 4",
+              "speed_5": "Швидкість 5"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "boost_extract_speed": {
+        "name": "Boost: витяжний вентилятор"
+      },
+      "boost_off_delay": {
+        "name": "Затримка вимкнення Boost"
+      },
+      "boost_on_delay": {
+        "name": "Затримка увімкнення Boost"
+      },
+      "boost_supply_speed": {
+        "name": "Boost: припливний вентилятор"
+      },
+      "extract_speed_1": {
+        "name": "Швидкість 1: витяжний вентилятор"
+      },
+      "extract_speed_2": {
+        "name": "Швидкість 2: витяжний вентилятор"
+      },
+      "extract_speed_3": {
+        "name": "Швидкість 3: витяжний вентилятор"
+      },
+      "extract_speed_4": {
+        "name": "Швидкість 4: витяжний вентилятор"
+      },
+      "extract_speed_5": {
+        "name": "Швидкість 5: витяжний вентилятор"
+      },
+      "filter_interval": {
+        "name": "Інтервал заміни фільтрів"
+      },
+      "fireplace_extract_speed": {
+        "name": "Камін: витяжний вентилятор"
+      },
+      "fireplace_supply_speed": {
+        "name": "Камін: припливний вентилятор"
+      },
+      "supply_speed_1": {
+        "name": "Швидкість 1: припливний вентилятор"
+      },
+      "supply_speed_2": {
+        "name": "Швидкість 2: припливний вентилятор"
+      },
+      "supply_speed_3": {
+        "name": "Швидкість 3: припливний вентилятор"
+      },
+      "supply_speed_4": {
+        "name": "Швидкість 4: припливний вентилятор"
+      },
+      "supply_speed_5": {
+        "name": "Швидкість 5: припливний вентилятор"
+      },
+      "timer_duration": {
+        "name": "Тривалість таймера"
+      }
+    },
+    "select": {
+      "bypass_mode": {
+        "name": "Режим байпаса",
+        "state": {
+          "auto": "Авто",
+          "closed": "Закритий",
+          "open": "Відкритий"
+        }
+      },
+      "operation_mode": {
+        "name": "Режим керування",
+        "state": {
+          "auto": "Авто",
+          "cooling": "Охолодження",
+          "heating": "Нагрівання",
+          "ventilation": "Вентиляція"
+        }
+      },
+      "timer_speed": {
+        "name": "Швидкість таймера",
+        "state": {
+          "speed_1": "Швидкість 1",
+          "speed_2": "Швидкість 2",
+          "speed_3": "Швидкість 3",
+          "speed_4": "Швидкість 4",
+          "speed_5": "Швидкість 5",
+          "standby": "Standby"
+        }
+      }
+    },
+    "sensor": {
+      "alarm_codes": {
+        "name": "Коди аварій"
+      },
+      "alarm_state": {
+        "name": "Стан аварії",
+        "state": {
+          "alarm": "Аварія",
+          "none": "Немає",
+          "warning": "Попередження"
+        }
+      },
+      "bypass_position": {
+        "name": "Положення байпаса"
+      },
+      "control_temperature": {
+        "name": "Керуюча температура"
+      },
+      "exhaust_temperature": {
+        "name": "Температура повітря на викиді"
+      },
+      "external_co2": {
+        "name": "Зовнішній датчик CO2"
+      },
+      "external_humidity": {
+        "name": "Зовнішня вологість"
+      },
+      "external_pm25": {
+        "name": "Зовнішній датчик PM2.5"
+      },
+      "external_temperature": {
+        "name": "Температура панелі керування"
+      },
+      "external_voc": {
+        "name": "Зовнішній рівень VOC"
+      },
+      "extract_air_flow": {
+        "name": "Витрата витяжного повітря"
+      },
+      "extract_fan_rpm": {
+        "name": "Оберти витяжного вентилятора"
+      },
+      "extract_fan_speed": {
+        "name": "Швидкість витяжного вентилятора"
+      },
+      "extract_pressure": {
+        "name": "Тиск у витяжному каналі"
+      },
+      "extract_temperature": {
+        "name": "Температура витяжного повітря"
+      },
+      "filter_state": {
+        "name": "Стан фільтрів",
+        "state": {
+          "clean": "Чисті",
+          "extract_dirty": "Забруднений витяжний",
+          "replace": "Замінити фільтри",
+          "supply_dirty": "Забруднений припливний"
+        }
+      },
+      "filter_timer_days": {
+        "name": "До заміни фільтрів"
+      },
+      "main_heater_output": {
+        "name": "Потужність нагрівача"
+      },
+      "operating_hours": {
+        "name": "Мотогодини"
+      },
+      "outdoor_temperature": {
+        "name": "Температура вуличного повітря"
+      },
+      "preheater_output": {
+        "name": "Потужність попереднього нагрівання"
+      },
+      "rtc_battery_voltage": {
+        "name": "Батарейка годинника"
+      },
+      "supply_air_flow": {
+        "name": "Витрата припливного повітря"
+      },
+      "supply_fan_rpm": {
+        "name": "Оберти припливного вентилятора"
+      },
+      "supply_fan_speed": {
+        "name": "Швидкість припливного вентилятора"
+      },
+      "supply_pressure": {
+        "name": "Тиск у припливному каналі"
+      },
+      "supply_setpoint": {
+        "name": "Уставка припливного повітря"
+      },
+      "supply_temperature": {
+        "name": "Температура припливного повітря"
+      },
+      "timer_remaining": {
+        "name": "Залишок таймера"
+      },
+      "voc": {
+        "name": "Рівень VOC"
+      },
+      "water_temperature": {
+        "name": "Температура зворотного теплоносія"
+      }
+    },
+    "switch": {
+      "timer": {
+        "name": "Таймер"
+      },
+      "week_schedule": {
+        "name": "Тижневий розклад"
+      }
+    }
+  }
+}
