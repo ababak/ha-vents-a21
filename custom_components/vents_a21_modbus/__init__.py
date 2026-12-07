@@ -7,8 +7,9 @@ from modbus_connection import ModbusTcpParams
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-from .const import CONF_UNIT_ID
+from .const import CONF_UNIT_ID, DOMAIN
 from .coordinator import VentsConfigEntry, VentsCoordinator
 from .device import VentsA21
 from .network import async_get_mac, unit_unique_id
@@ -23,6 +24,34 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.SWITCH,
 ]
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: VentsConfigEntry) -> bool:
+    """Bring an entry made by an earlier version up to date, once."""
+    if entry.minor_version < 2:
+        _enable_clock_button(hass, entry)
+        hass.config_entries.async_update_entry(entry, minor_version=2)
+    return True
+
+
+def _enable_clock_button(hass: HomeAssistant, entry: VentsConfigEntry) -> None:
+    """Enable the synchronize clock button that version 1.0.0 left disabled.
+
+    It became enabled by default once the clock drift showed, but a default
+    only acts when an entity is first registered. A button the user disabled
+    is told apart by who disabled it, and stays as the user left it.
+    """
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(
+        "button", DOMAIN, f"{entry.entry_id}_sync_clock"
+    )
+    if entity_id is None:
+        return
+    if (
+        registry.async_get(entity_id).disabled_by
+        is er.RegistryEntryDisabler.INTEGRATION
+    ):
+        registry.async_update_entity(entity_id, disabled_by=None)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: VentsConfigEntry) -> bool:

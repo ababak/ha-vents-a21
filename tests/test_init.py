@@ -7,9 +7,12 @@ from freezegun.api import FrozenDateTimeFactory
 from modbus_connection import ModbusTimeoutError
 from modbus_connection.mock import MockModbusUnit
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
-from custom_components.vents_a21_modbus.const import CONF_SYNC_CLOCK
+from custom_components.vents_a21_modbus.const import CONF_SYNC_CLOCK, DOMAIN
 from custom_components.vents_a21_modbus.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -22,6 +25,7 @@ from homeassistant.util import dt as dt_util
 # What the clock of the unit in the dump shows.
 UNIT_CLOCK = datetime(2026, 12, 1, 16, 45, 47)
 CLOCK_DRIFT = "sensor.vents_a21_clock_drift"
+CLOCK_BUTTON = "button.vents_a21_synchronize_clock"
 
 
 def _local(moment: datetime) -> datetime:
@@ -489,3 +493,85 @@ async def test_unload(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     """The entry unloads cleanly."""
     assert await hass.config_entries.async_unload(loaded.entry_id)
     assert loaded.state is ConfigEntryState.NOT_LOADED
+
+
+def _clock_button_from_1_0_0(
+    hass: HomeAssistant, entry: MockConfigEntry, disabled_by: er.RegistryEntryDisabler
+) -> er.EntityRegistry:
+    """Register the clock button as version 1.0.0 left it: there, but disabled."""
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "button",
+        DOMAIN,
+        f"{entry.entry_id}_sync_clock",
+        config_entry=entry,
+        disabled_by=disabled_by,
+        suggested_object_id="vents_a21_synchronize_clock",
+    )
+    return registry
+
+
+async def test_clock_button_disabled_by_1_0_0_is_enabled(
+    hass: HomeAssistant, shared_unit: MockModbusUnit, config_entry: MockConfigEntry
+) -> None:
+    """A button that an earlier version registered disabled comes alive once."""
+    config_entry.add_to_hass(hass)
+    registry = _clock_button_from_1_0_0(
+        hass, config_entry, er.RegistryEntryDisabler.INTEGRATION
+    )
+
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert registry.async_get(CLOCK_BUTTON).disabled_by is None
+    assert hass.states.get(CLOCK_BUTTON) is not None
+    assert config_entry.minor_version == 2
+
+    # Home Assistant reloads an entry half a minute after one of its entities
+    # was enabled; the entry comes through that with the button in place.
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+    await hass.async_block_till_done()
+
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(CLOCK_BUTTON) is not None
+
+
+async def test_clock_button_disabled_by_the_user_stays_so(
+    hass: HomeAssistant, shared_unit: MockModbusUnit, config_entry: MockConfigEntry
+) -> None:
+    """What the user switched off is the user's to switch on."""
+    config_entry.add_to_hass(hass)
+    registry = _clock_button_from_1_0_0(
+        hass, config_entry, er.RegistryEntryDisabler.USER
+    )
+
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert registry.async_get(CLOCK_BUTTON).disabled_by is er.RegistryEntryDisabler.USER
+    assert hass.states.get(CLOCK_BUTTON) is None
+    assert config_entry.minor_version == 2
+
+
+async def test_entry_is_brought_up_to_date_only_once(
+    hass: HomeAssistant, shared_unit: MockModbusUnit
+) -> None:
+    """An entry that is up to date already is left as it is found."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Vents A21",
+        data={"host": "192.0.2.40", "port": 502, "unit_id": 1},
+        minor_version=2,
+    )
+    entry.add_to_hass(hass)
+    registry = _clock_button_from_1_0_0(
+        hass, entry, er.RegistryEntryDisabler.INTEGRATION
+    )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert (
+        registry.async_get(CLOCK_BUTTON).disabled_by
+        is er.RegistryEntryDisabler.INTEGRATION
+    )
