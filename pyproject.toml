@@ -1,3 +1,36 @@
+# Development environment only: Home Assistant installs the integration from
+# custom_components/, not from this file. `make install` (uv sync) sets it up.
+[project]
+name = "ha-vents-a21"
+version = "0.1.0"
+license = "Apache-2.0"
+# The same floor as Home Assistant 2026.10.
+requires-python = ">=3.14.2"
+
+[tool.uv]
+# A virtual project: uv manages the environment, nothing is built or installed.
+package = false
+default-groups = ["dev"]
+
+[dependency-groups]
+test = [
+    "pytest-homeassistant-custom-component",
+    # Exactly what Home Assistant's modbus integration installs (the
+    # requirements of its manifest.json), so the tests run on the libraries
+    # the integration meets in production. tests/test_environment.py fails
+    # when a newer Home Assistant moves them: copy the new versions here.
+    "modbus-connection[tmodbus]==4.12.4",
+    "tmodbus==0.6.2",
+    "pymodbus==3.13.1",
+    # The integration's own requirement (manifest.json), as core pins it.
+    "getmac==0.9.5",
+    # Renders assets/brand/mark.svg to PNG (scripts/build_brand.py); a wheel,
+    # no system libraries needed.
+    "resvg-py",
+]
+lint = ["ruff"]
+dev = [{ include-group = "test" }, { include-group = "lint" }]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]

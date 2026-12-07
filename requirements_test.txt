@@ -1,4 +1,0 @@
-# Needs Python 3.14, as Home Assistant does.
-pytest-homeassistant-custom-component
-modbus-connection[tmodbus]
-pymodbus

@@ -1,5 +1,7 @@
 """Tests for the integration as Home Assistant sees it."""
 
+from unittest.mock import MagicMock
+
 from modbus_connection import ModbusTimeoutError
 from modbus_connection.mock import MockModbusUnit
 import pytest
@@ -7,7 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 
@@ -55,6 +57,51 @@ async def test_states(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     assert mode.state == "heating"
     assert mode.attributes["options"] == ["ventilation", "heating", "cooling", "auto"]
     assert hass.states.get("number.vents_a21_timer_duration").state == "30"
+
+
+async def test_alarm_message_and_efficiency(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    """The raised code is named, and the heat recovery is worked out."""
+    message = hass.states.get("sensor.vents_a21_alarm_message")
+    assert message.state == "filter_timer_elapsed"
+    assert message.attributes["codes"] == [40]
+    assert message.attributes["descriptions"] == [
+        "Filter timer ran out; replace the filters"
+    ]
+    # (15.2 - 0.1) / (15.2 - -3.0): extract, exhaust and outdoor air.
+    efficiency = hass.states.get("sensor.vents_a21_heat_recovery_efficiency")
+    assert float(efficiency.state) == 83.0
+
+
+async def test_no_efficiency_while_the_fans_stand(
+    hass: HomeAssistant, shared_unit: MockModbusUnit, config_entry: MockConfigEntry
+) -> None:
+    """A unit in standby moves no air through the exchanger."""
+    shared_unit.input[52] = 0
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.vents_a21_heat_recovery_efficiency")
+    assert state.state == "unknown"
+
+
+async def test_old_entry_learns_the_unit(
+    hass: HomeAssistant,
+    shared_unit: MockModbusUnit,
+    config_entry: MockConfigEntry,
+    mac_lookup: MagicMock,
+) -> None:
+    """An entry made before units were told apart gets its unique ID."""
+    mac_lookup.return_value = "00:00:5E:00:53:01"
+    config_entry.add_to_hass(hass)
+    assert config_entry.unique_id is None
+
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert config_entry.unique_id == "00:00:5e:00:53:01-1"
 
 
 async def test_absent_hardware_gets_no_entities(
@@ -150,10 +197,32 @@ async def test_refused_command_raises(
     """A write the unit does not take surfaces as an error to the user."""
     shared_unit.fail_write(0, ModbusTimeoutError("no answer"), register_type="coil")
 
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as raised:
         await hass.services.async_call(
             "fan", "turn_off", {"entity_id": "fan.vents_a21"}, blocking=True
         )
+
+    assert raised.value.translation_key == "command_failed"
+
+
+async def test_forbidden_value_never_reaches_the_unit(
+    hass: HomeAssistant, loaded: MockConfigEntry, writes: list
+) -> None:
+    """A value the number's range allows but the table forbids is refused.
+
+    The filter interval is 0 (off) or 70 to 365 days: a range with a gap,
+    which a number entity cannot express.
+    """
+    with pytest.raises(ServiceValidationError) as raised:
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {"entity_id": "number.vents_a21_filter_replacement_interval", "value": 30},
+            blocking=True,
+        )
+
+    assert raised.value.translation_key == "invalid_value"
+    assert writes == []
 
 
 async def test_setup_retries_while_unit_is_silent(

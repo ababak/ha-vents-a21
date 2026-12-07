@@ -8,7 +8,7 @@ import struct
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.vents_a21.const import CONF_UNIT_ID, DOMAIN
+from custom_components.vents_a21_modbus.const import CONF_UNIT_ID, DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 

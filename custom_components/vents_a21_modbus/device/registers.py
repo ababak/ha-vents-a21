@@ -21,6 +21,8 @@ from modbus_connection.model import (
     raw_register,
 )
 
+from .alarms import AlarmCode, by_seriousness
+
 # A temperature probe that is not fitted reads -32768, a shorted one +32767.
 _TEMPERATURE_NAN = (0x8000, 0x7FFF)
 
@@ -30,6 +32,7 @@ _FIRST_ALARM_INPUT = 19
 
 COIL_RESET_FILTER_TIMER = 17
 COIL_RESET_ALARMS = 18
+REGISTER_TIMER_DURATION = 51
 REGISTER_RTC = 61
 
 
@@ -221,6 +224,11 @@ class Status(Component):
         ]
 
     @property
+    def active_alarms(self) -> list[AlarmCode]:
+        """What is raised right now, the most serious first."""
+        return by_seriousness(self.active_alarm_codes)
+
+    @property
     def operating_hours(self) -> float | None:
         """Total running time of the unit, in hours."""
         if self.operating_days_part is None:
@@ -284,8 +292,8 @@ class Settings(Component):
     operation_mode = enum(43, OperationMode, writable=_between(0, 3))
     target_temperature = integer(44, signed=False, writable=_between(15, 30), unit="°C")
     timer_speed = integer(49, signed=False, writable=_between(0, 5))
-    timer_duration_hours = bits(51, 8, 8)
-    timer_duration_minutes = bits(51, 0, 8)
+    timer_duration_hours = bits(REGISTER_TIMER_DURATION, 8, 8)
+    timer_duration_minutes = bits(REGISTER_TIMER_DURATION, 0, 8)
     temperature_sensor = enum(53, TemperatureSensor)
     main_heater_type = enum(54, HeaterType)
     cooler_type = enum(55, CoolerType)

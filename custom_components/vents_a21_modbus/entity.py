@@ -6,7 +6,7 @@ from collections.abc import Awaitable
 
 from modbus_connection import ModbusError
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -47,9 +47,18 @@ class VentsEntity(CoordinatorEntity[VentsCoordinator]):
         try:
             for write in writes:
                 await write
-        except (ModbusError, ValueError) as err:
+        except ValueError as err:
+            # Stopped by the register map's own limits; nothing was sent.
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_value",
+                translation_placeholders={"error": str(err)},
+            ) from err
+        except ModbusError as err:
             raise HomeAssistantError(
-                f"The ventilation unit refused the command: {err}"
+                translation_domain=DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={"error": str(err)},
             ) from err
         finally:
             for write in writes:
