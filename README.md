@@ -20,8 +20,12 @@ command sent as a write of several registers. Power, operation mode, target
 temperature, bypass mode and the reset buttons use the same write paths but
 have not been tried on hardware yet.
 
-Installing from the Marketplace, recognising the unit by its MAC address and
-**Reconfigure** are confirmed on a Home Assistant install running on Linux.
+Installing from the Marketplace, updating to a release, recognising the unit by
+its MAC address and **Reconfigure** are confirmed on a Home Assistant install
+running on Linux. So are the clock drift sensor, the synchronize clock button
+(the drift read -1 s after it) and the option to keep the clock right, which
+opens and saves. The automatic setting itself has not had a clock far enough
+off to act on there.
 
 ## Requirements
 
