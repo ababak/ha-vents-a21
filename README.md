@@ -87,7 +87,10 @@ positive for a clock that runs ahead. The week schedule runs on that clock,
 which keeps local time with no time zone, so it shows an hour of drift after a
 daylight saving change. The synchronize clock button sets it to Home
 Assistant's time; the unit takes a new time at its next second tick, so a
-second or two of drift remain.
+second or two of drift remain. To have the clock set on its own whenever it is
+more than a minute off, turn on *Keep the unit's clock right* under
+**Configure**. It is off by default; a unit that does not take the new time is
+asked again an hour later.
 
 ## Development
 

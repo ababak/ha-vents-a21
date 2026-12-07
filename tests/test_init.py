@@ -9,6 +9,7 @@ from modbus_connection.mock import MockModbusUnit
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.vents_a21_modbus.const import CONF_SYNC_CLOCK
 from custom_components.vents_a21_modbus.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -43,6 +44,27 @@ async def loaded(
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     return config_entry
+
+
+@pytest.fixture
+async def keeping_clock(
+    hass: HomeAssistant, loaded: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> MockConfigEntry:
+    """The integration, asked to keep the unit's clock, which is right just now."""
+    freezer.move_to(_local(UNIT_CLOCK))
+    await _poll(hass, loaded)
+    hass.config_entries.async_update_entry(loaded, options={CONF_SYNC_CLOCK: True})
+    return loaded
+
+
+def _clock_warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """What the integration has said about setting the clock."""
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if record.levelname == "WARNING"
+        and record.name == "custom_components.vents_a21_modbus.coordinator"
+    ]
 
 
 async def test_states(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
@@ -166,6 +188,138 @@ async def test_synchronizing_the_clock(
     # Monday 7 December 2026, 09:30:15, sent as one write.
     assert writes == [("holding", 61, [30 << 8 | 15, 9, 7 << 8 | 1, 12 << 8 | 26])]
     assert hass.states.get(CLOCK_DRIFT).state == "0"
+
+
+# An hour after the dump's clock: Tuesday 1 December 2026, 17:45:47.
+HOUR_LATER = [45 << 8 | 47, 17, 1 << 8 | 2, 12 << 8 | 26]
+
+
+async def test_clock_is_left_alone_unless_asked(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    writes: list,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A clock an hour behind is shown, and no more, until the option is set."""
+    freezer.move_to(_local(UNIT_CLOCK + timedelta(hours=1)))
+    await _poll(hass, loaded)
+
+    assert writes == []
+    assert hass.states.get(CLOCK_DRIFT).state == "-3600"
+
+
+async def test_clock_is_kept(
+    hass: HomeAssistant,
+    keeping_clock: MockConfigEntry,
+    writes: list,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """With the option set, a clock an hour behind is set in the same poll."""
+    freezer.move_to(_local(UNIT_CLOCK + timedelta(hours=1)))
+    await _poll(hass, keeping_clock)
+
+    assert writes == [("holding", 61, HOUR_LATER)]
+    assert hass.states.get(CLOCK_DRIFT).state == "0"
+
+
+async def test_clock_a_minute_off_is_left(
+    hass: HomeAssistant,
+    keeping_clock: MockConfigEntry,
+    writes: list,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Up to a minute of drift is not worth a write; more is.
+
+    The drift judged is the one shown, which follows a reading only once it
+    has left it by more than two seconds.
+    """
+    freezer.move_to(_local(UNIT_CLOCK + timedelta(seconds=60)))
+    await _poll(hass, keeping_clock)
+    assert writes == []
+
+    freezer.tick(3)
+    await _poll(hass, keeping_clock)
+    assert len(writes) == 1
+
+
+async def test_clock_without_a_date_is_set(
+    hass: HomeAssistant,
+    keeping_clock: MockConfigEntry,
+    shared_unit: MockModbusUnit,
+    writes: list,
+) -> None:
+    """A clock that holds no real date needs setting most of all."""
+    shared_unit.holding[63] = 0
+    await _poll(hass, keeping_clock)
+
+    assert len(writes) == 1
+    assert hass.states.get(CLOCK_DRIFT).state == "0"
+
+
+async def test_clock_is_set_again_as_soon_as_it_is_off(
+    hass: HomeAssistant,
+    keeping_clock: MockConfigEntry,
+    writes: list,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A write that worked asks for no pause: the time here may still jump."""
+    freezer.move_to(_local(UNIT_CLOCK + timedelta(hours=1)))
+    await _poll(hass, keeping_clock)
+    freezer.move_to(_local(UNIT_CLOCK + timedelta(hours=1, minutes=5)))
+    await _poll(hass, keeping_clock)
+
+    assert len(writes) == 2
+    assert hass.states.get(CLOCK_DRIFT).state == "0"
+
+
+async def test_refused_clock_is_not_tried_every_poll(
+    hass: HomeAssistant,
+    keeping_clock: MockConfigEntry,
+    shared_unit: MockModbusUnit,
+    writes: list,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A unit that refuses the clock is asked again an hour later, not sooner."""
+    shared_unit.fail_write(61, ModbusTimeoutError("no answer"))
+    freezer.move_to(_local(UNIT_CLOCK + timedelta(hours=1)))
+    await _poll(hass, keeping_clock)
+
+    # The readings are as good as ever: nothing goes unavailable.
+    assert hass.states.get(CLOCK_DRIFT).state == "-3600"
+    assert hass.states.get("sensor.vents_a21_outdoor_air_temperature").state == "-3.0"
+    assert len(_clock_warnings(caplog)) == 1
+
+    shared_unit.fail_write(61, None)
+    freezer.tick(timedelta(minutes=59))
+    await _poll(hass, keeping_clock)
+    assert writes == []
+    assert len(_clock_warnings(caplog)) == 1
+
+    freezer.tick(timedelta(minutes=2))
+    await _poll(hass, keeping_clock)
+    assert len(writes) == 1
+    assert hass.states.get(CLOCK_DRIFT).state == "0"
+
+
+async def test_clock_the_unit_does_not_take(
+    hass: HomeAssistant,
+    keeping_clock: MockConfigEntry,
+    shared_unit: MockModbusUnit,
+    writes: list,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A write that changes nothing is not repeated poll after poll either."""
+    held = {address: shared_unit.holding[address] for address in range(61, 65)}
+    shared_unit.on_write(lambda event: shared_unit.holding.update(held))
+    freezer.move_to(_local(UNIT_CLOCK + timedelta(hours=1)))
+    await _poll(hass, keeping_clock)
+    await _poll(hass, keeping_clock)
+
+    assert len(writes) == 1
+    assert len(_clock_warnings(caplog)) == 1
+    assert hass.states.get(CLOCK_DRIFT).state == "-3600"
 
 
 async def test_diagnostics_tell_the_clock(
