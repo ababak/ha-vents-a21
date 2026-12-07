@@ -86,5 +86,5 @@ Copyright 2026 Andriy Babak. Licensed under the
 [Apache License, Version 2.0](LICENSE).
 
 The register map and everything else known about the unit come from the
-vendor's Modbus table for the A21 automation (V55-8-1UA-02) and from readings
-of a real unit.
+vendor's Modbus table for the A21 automation (V55-8-1UA-02), the vendor's A21
+user manual (V55-8EN-05) and readings of a real unit.
