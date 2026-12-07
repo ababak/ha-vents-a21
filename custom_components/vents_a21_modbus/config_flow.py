@@ -9,18 +9,31 @@ from modbus_connection import ModbusError, ModbusTcpParams
 import probatio
 
 from homeassistant.components.modbus import async_get_temporary_unit
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_HOST, CONF_PORT
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
     TextSelector,
 )
 
-from .const import CONF_UNIT_ID, DEFAULT_NAME, DEFAULT_PORT, DEFAULT_UNIT_ID, DOMAIN
+from .const import (
+    CONF_SYNC_CLOCK,
+    CONF_UNIT_ID,
+    DEFAULT_NAME,
+    DEFAULT_PORT,
+    DEFAULT_UNIT_ID,
+    DOMAIN,
+)
 from .device import UnsupportedDeviceError, VentsA21
 from .network import async_get_mac, unit_unique_id
 
@@ -44,6 +57,10 @@ STEP_USER_DATA_SCHEMA = probatio.Schema(
     }
 )
 
+OPTIONS_SCHEMA = probatio.Schema(
+    {probatio.Required(CONF_SYNC_CLOCK, default=False): BooleanSelector()}
+)
+
 
 async def _async_probe(hass: HomeAssistant, data: dict[str, Any]) -> None:
     """Read the unit once and check that it is an A21, or raise."""
@@ -56,6 +73,12 @@ class VentsA21ConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a Vents A21 config flow."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> VentsA21OptionsFlow:
+        """Offer what can be chosen after the unit was added."""
+        return VentsA21OptionsFlow()
 
     async def _async_check(self, user_input: dict[str, Any]) -> dict[str, str]:
         """Reach the unit at the address entered; return the form's errors.
@@ -142,4 +165,25 @@ class VentsA21ConfigFlow(ConfigFlow, domain=DOMAIN):
                 STEP_USER_DATA_SCHEMA, user_input or entry.data
             ),
             errors=errors,
+        )
+
+
+class VentsA21OptionsFlow(OptionsFlow):
+    """Choose what the integration does on its own."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask whether to keep the unit's clock.
+
+        The coordinator reads the answer on every poll, so nothing is
+        reloaded when it changes.
+        """
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_SCHEMA, self.config_entry.options
+            ),
         )

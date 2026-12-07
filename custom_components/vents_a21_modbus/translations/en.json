@@ -391,5 +391,17 @@
     "invalid_value": {
       "message": "The unit does not accept this value: {error}"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "sync_clock": "Keep the unit's clock right"
+        },
+        "data_description": {
+          "sync_clock": "Set the unit's clock to Home Assistant's local time whenever the two are more than a minute apart, for example after a daylight saving change. The week schedule runs on that clock."
+        }
+      }
+    }
   }
 }
