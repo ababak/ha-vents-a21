@@ -7,8 +7,10 @@ from modbus_connection import ModbusTcpParams
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers.typing import ConfigType
 
+from .card import async_register_card
 from .const import CONF_UNIT_ID, DOMAIN
 from .coordinator import VentsConfigEntry, VentsCoordinator
 from .device import VentsA21
@@ -24,6 +26,14 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.SWITCH,
 ]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up what every unit shares: the dashboard card."""
+    await async_register_card(hass)
+    return True
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: VentsConfigEntry) -> bool:
