@@ -118,6 +118,9 @@ The Modbus libraries in `pyproject.toml` are pinned to the versions Home
 Assistant's `modbus` integration installs, and a test fails when a newer Home
 Assistant moves them.
 
+The version is written in `manifest.json`, `pyproject.toml` and under Status
+above; a test fails when the three differ.
+
 ## License
 
 Copyright 2026 Andriy Babak. Licensed under the
