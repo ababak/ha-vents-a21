@@ -19,6 +19,9 @@ and the timer switch (`make command-check`). Power, operation mode, target
 temperature, bypass mode and the reset buttons use the same write paths but
 have not been tried on hardware yet.
 
+Installing from the Marketplace, recognising the unit by its MAC address and
+**Reconfigure** are confirmed on a Home Assistant install running on Linux.
+
 ## Requirements
 
 - Home Assistant 2026.10 or newer (developed against 2026.10 and 2026.11).
@@ -28,14 +31,20 @@ have not been tried on hardware yet.
 
 ## Installation
 
-HACS: add this repository as a custom repository of type *Integration*,
-install **Vents A21**, restart Home Assistant.
+Home Assistant 2026.11 and newer: go to **Settings > Marketplace**, select
+**Add from link** and enter `ababak/ha-vents-a21`. Open **Vents A21** in the
+list and select **Install**. Adding a repository by link needs the
+Marketplace's GitHub connection.
+
+Home Assistant 2026.10: in HACS, add this repository as a custom repository of
+type *Integration*, install **Vents A21** and restart Home Assistant.
 
 Manually: copy `custom_components/vents_a21_modbus` into `config/custom_components/`
 and restart Home Assistant.
 
-Then go to **Settings > Devices & services > Add integration > Vents A21** and
-enter the unit's IP address. Port 502 and Modbus address 1 are the defaults.
+The Marketplace opens the setup page when the installation is done. Otherwise
+go to **Settings > Devices & services > Add integration > Vents A21**. Enter
+the unit's IP address; port 502 and Modbus address 1 are the defaults.
 
 If the unit gets another IP address, or a new control board, open the
 integration's menu and choose **Reconfigure**: the entry is pointed at the new
