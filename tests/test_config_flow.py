@@ -35,6 +35,8 @@ async def test_user_flow(hass: HomeAssistant, shared_unit: MockModbusUnit) -> No
     assert result["data"] == USER_INPUT
     # Out of sight of the neighbour table: added all the same, unidentified.
     assert result["result"].unique_id is None
+    # A new entry has nothing from earlier versions to be brought up to date.
+    assert result["result"].minor_version == 2
 
 
 async def test_user_flow_identifies_the_unit(

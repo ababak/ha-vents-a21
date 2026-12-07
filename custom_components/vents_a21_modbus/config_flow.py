@@ -73,6 +73,8 @@ class VentsA21ConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a Vents A21 config flow."""
 
     VERSION = 1
+    # 2: the synchronize clock button, once disabled by default, is enabled.
+    MINOR_VERSION = 2
 
     @staticmethod
     @callback
