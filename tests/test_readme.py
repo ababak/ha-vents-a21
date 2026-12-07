@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import re
+from xml.etree import ElementTree
 
 import pytest
 
@@ -49,3 +50,13 @@ def test_files_a_readme_points_to_exist(name: str) -> None:
 
     assert local
     assert [target for target in local if not (ROOT / target).exists()] == []
+
+
+@pytest.mark.parametrize("name", READMES)
+def test_vector_pictures_are_well_formed(name: str) -> None:
+    """GitHub shows a broken picture for an SVG that is not well-formed XML."""
+    pictures = re.findall(r'src="([^"]+\.svg)"', _read(name))
+
+    assert pictures
+    for picture in pictures:
+        ElementTree.parse(ROOT / picture)

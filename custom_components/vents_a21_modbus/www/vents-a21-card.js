@@ -7,8 +7,9 @@
  * every card: it finds the unit's entities by their translation keys, so
  * renaming an entity does not break it.
  *
- * The functions marked `export` are pure and are what the tests reach; a
- * browser loading the module ignores the exports.
+ * The functions marked `export` are pure and are what the tests reach. The
+ * drawing itself is exported too: scripts/build_card.mjs makes the README's
+ * picture from it. A browser loading the module ignores the exports.
  */
 
 const DOMAIN = "vents_a21_modbus";
@@ -86,7 +87,7 @@ export function temperatureColor(t) {
    running at `percent`. The dots in the ducts and the spiral of the fan
    both go by it, so the air keeps one pace all along a duct. */
 export const airSpeed = (percent) => 14 + 0.6 * percent;
-const DOT_GAP = 16;
+export const DOT_GAP = 16;
 
 /* Both streams cross in the middle of the exchanger core. */
 const FRESH = "M14,70 H140 Q152,70 160,78 L240,158 Q248,166 260,166 H378";
@@ -95,7 +96,7 @@ const CORE = "M200,72 L246,118 L200,164 L154,118 Z";
 /* The fan as a screw seen from the side: a spiral about the duct's axis.
    The strands in front are drawn strong and the ones behind faint, and the
    whole spiral runs the way the air goes. One turn is PITCH wide. */
-const PITCH = 10;
+export const PITCH = 10;
 const turns = [-3, -2, -1, 0, 1, 2].map((k) => k * PITCH);
 const screw =
   turns.map((x) => `<path class="behind" d="M${x + 5},-9 C${x + 6.8},-9 ${x + 8.2},9 ${x + 10},9"/>`).join("") +
@@ -121,7 +122,7 @@ const filter = (x) =>
   `<g class="filter" data-filter><rect x="${x}" y="57" width="9" height="26" rx="2"/>
    <path d="M${x + 3},60 V80 M${x + 6},60 V80"/></g>`;
 
-const TEMPLATE = `
+export const TEMPLATE = `
 <style>
 :host {
   display: block;

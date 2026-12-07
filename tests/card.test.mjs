@@ -1,4 +1,5 @@
 // Tests for the dashboard card's logic: what it works out, not what it draws.
+// The one test of the drawing is that the README's pictures keep up with it.
 // Run with `node --test tests/card.test.mjs` (make test does).
 
 import assert from "node:assert/strict";
@@ -103,4 +104,15 @@ test("the target temperature moves by a degree within what the unit takes", () =
 
 test("a unit with no fan entity takes no speed commands", () => {
   assert.equal(card.command(unit({ hasFan: false }), "faster"), null);
+});
+
+test("the README's pictures are what the card draws now", async () => {
+  const picture = await import("../scripts/build_card.mjs");
+  // Which kind of space stands before a unit depends on the Node that formats the number.
+  const spaced = (text) => text.replace(/[\u00a0\u202f]/g, " ");
+
+  for (const [lang, path] of Object.entries(picture.FILES)) {
+    const kept = await readFile(new URL(`../${path}`, import.meta.url), "utf8");
+    assert.equal(spaced(kept), spaced(picture.render(lang)), `${path} is out of date: run make card`);
+  }
 });
