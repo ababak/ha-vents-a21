@@ -1,16 +1,37 @@
 """Tests for the integration as Home Assistant sees it."""
 
+from datetime import datetime, timedelta
 from unittest.mock import MagicMock
 
+from freezegun.api import FrozenDateTimeFactory
 from modbus_connection import ModbusTimeoutError
 from modbus_connection.mock import MockModbusUnit
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.vents_a21_modbus.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+
+# What the clock of the unit in the dump shows.
+UNIT_CLOCK = datetime(2026, 12, 1, 16, 45, 47)
+CLOCK_DRIFT = "sensor.vents_a21_clock_drift"
+
+
+def _local(moment: datetime) -> datetime:
+    """A wall-clock time in the place Home Assistant is set to."""
+    return moment.replace(tzinfo=dt_util.get_default_time_zone())
+
+
+async def _poll(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Read the unit once more, as the next scheduled update would."""
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
 
 
 @pytest.fixture
@@ -85,6 +106,80 @@ async def test_no_efficiency_while_the_fans_stand(
 
     state = hass.states.get("sensor.vents_a21_heat_recovery_efficiency")
     assert state.state == "unknown"
+
+
+async def test_clock_drift(
+    hass: HomeAssistant, loaded: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """A clock ahead of Home Assistant counts up, one behind counts down."""
+    freezer.move_to(_local(UNIT_CLOCK - timedelta(minutes=42)))
+    await _poll(hass, loaded)
+    assert hass.states.get(CLOCK_DRIFT).state == "2520"
+
+    freezer.move_to(_local(UNIT_CLOCK + timedelta(seconds=90)))
+    await _poll(hass, loaded)
+    assert hass.states.get(CLOCK_DRIFT).state == "-90"
+
+
+async def test_clock_drift_holds_still_through_jitter(
+    hass: HomeAssistant, loaded: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """The unit counts whole seconds, so a reading wobbles; the state does not."""
+    freezer.move_to(_local(UNIT_CLOCK - timedelta(minutes=42)))
+    await _poll(hass, loaded)
+
+    # The mock's clock stands still, so every tick here is drift lost.
+    freezer.tick(2)
+    await _poll(hass, loaded)
+    assert hass.states.get(CLOCK_DRIFT).state == "2520"
+
+    freezer.tick(1)
+    await _poll(hass, loaded)
+    assert hass.states.get(CLOCK_DRIFT).state == "2517"
+
+
+async def test_clock_without_a_date_has_no_drift(
+    hass: HomeAssistant, loaded: MockConfigEntry, shared_unit: MockModbusUnit
+) -> None:
+    """A clock that holds no real date cannot be compared."""
+    shared_unit.holding[63] = 0
+    await _poll(hass, loaded)
+
+    assert hass.states.get(CLOCK_DRIFT).state == "unknown"
+
+
+async def test_synchronizing_the_clock(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    writes: list,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The button, there without being enabled first, sets the unit's clock."""
+    freezer.move_to(_local(datetime(2026, 12, 7, 9, 30, 15)))
+    await hass.services.async_call(
+        "button",
+        "press",
+        {"entity_id": "button.vents_a21_synchronize_clock"},
+        blocking=True,
+    )
+
+    # Monday 7 December 2026, 09:30:15, sent as one write.
+    assert writes == [("holding", 61, [30 << 8 | 15, 9, 7 << 8 | 1, 12 << 8 | 26])]
+    assert hass.states.get(CLOCK_DRIFT).state == "0"
+
+
+async def test_diagnostics_tell_the_clock(
+    hass: HomeAssistant, loaded: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    """A diagnostics download shows the unit's clock next to its drift."""
+    freezer.move_to(_local(UNIT_CLOCK - timedelta(minutes=42)))
+    await _poll(hass, loaded)
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, loaded)
+
+    assert diagnostics["firmware_version"] == "0.43"
+    assert diagnostics["clock"] == "2026-12-01T16:45:47"
+    assert diagnostics["clock_drift"] == 2520
 
 
 async def test_old_entry_learns_the_unit(

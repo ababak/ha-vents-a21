@@ -15,7 +15,8 @@ connection between every consumer. That matters here, because the unit accepts
 Version 1.0.0. Reading is checked against register dumps of a real unit
 (firmware 0.43). The automated tests cover writing against a simulated unit.
 On the real unit these commands are confirmed: speed number, timer duration
-and the timer switch (`make command-check`). Power, operation mode, target
+and the timer switch (`make command-check`), and setting the clock, the one
+command sent as a write of several registers. Power, operation mode, target
 temperature, bypass mode and the reset buttons use the same write paths but
 have not been tried on hardware yet.
 
@@ -58,12 +59,12 @@ address updates the existing entry instead of creating a second one.
 | --- | --- |
 | Fan | On/standby, preset speeds 1 to 3 (up to 5 if the unit has them), free percentage (manual speed mode) |
 | Climate | Target temperature 15 to 30 °C, mode: fan only / heat / cool / auto, current action |
-| Sensors | Outdoor, supply, extract and exhaust air temperatures, fan speed and rotation, heater output, bypass position, heat recovery efficiency, filter state and countdown, alarm state, active alarm codes and what the most serious one means, timer countdown, operating time, clock battery |
+| Sensors | Outdoor, supply, extract and exhaust air temperatures, fan speed and rotation, heater output, bypass position, heat recovery efficiency, filter state and countdown, alarm state, active alarm codes and what the most serious one means, timer countdown, operating time, clock battery, clock drift |
 | Binary sensors | Alarm, warning, filter, heater, Boost, fireplace mode; raw controller inputs (disabled by default) |
 | Switches | Timer, week schedule |
 | Selects | Control mode (ventilation / heating / cooling / auto, as in the vendor's app), bypass mode, timer speed |
 | Numbers | Timer duration, filter replacement interval; fan percentages of each speed and Boost delays (disabled by default) |
-| Buttons | Reset filter timer, reset alarms, synchronize clock (disabled by default) |
+| Buttons | Reset filter timer, reset alarms, synchronize clock |
 
 Sensors for hardware the unit lacks are not created: humidity, CO2, PM2.5 and
 VOC probes, the control panel and return water probes, air flow (constant-flow
@@ -81,6 +82,13 @@ Heat recovery efficiency is measured on the exhaust side, (extract − exhaust) 
 reads *unknown* while the fans stand, the bypass is fully open, or room and
 outdoor air are within 3 °C of each other.
 
+Clock drift is the unit's clock minus Home Assistant's local time, in seconds:
+positive for a clock that runs ahead. The week schedule runs on that clock,
+which keeps local time with no time zone, so it shows an hour of drift after a
+daylight saving change. The synchronize clock button sets it to Home
+Assistant's time; the unit takes a new time at its next second tick, so a
+second or two of drift remain.
+
 ## Development
 
 Needs [uv](https://docs.astral.sh/uv/) and `make`; uv fetches Python 3.14 if
@@ -97,7 +105,9 @@ make brand     # brand/icon*.png from assets/brand/mark.svg
 no other Modbus client connected); `make probe HOST=<unit ip>` prints what the
 unit reports. `make command-check HOST=<unit ip>` shows a few small, reversible
 changes it would make to prove the commands on your unit, and `WRITE=1` carries
-them out.
+them out. `STEPS=clock` checks setting the clock instead, which is left at your
+computer's time; on a clock that is right already it cannot tell whether the
+unit took the write.
 The device library in `custom_components/vents_a21_modbus/device/` does not import
 Home Assistant and can be used on its own.
 

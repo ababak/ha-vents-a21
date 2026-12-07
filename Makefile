@@ -43,8 +43,8 @@ probe: require-host ## Print what the unit reports (read-only)
 fixture: require-host ## Save a register dump for the tests (FIXTURE=path)
 	$(RUN) python scripts/vents_probe.py $(HOST) --port $(PORT) --unit $(UNIT) --json $(FIXTURE)
 
-command-check: require-host ## Show what a command check would change; WRITE=1 carries it out
-	$(RUN) python scripts/vents_command_check.py $(HOST) --port $(PORT) --unit $(UNIT) $(if $(WRITE),--write)
+command-check: require-host ## Show what a command check would change; WRITE=1 carries it out, STEPS=a,b picks
+	$(RUN) python scripts/vents_command_check.py $(HOST) --port $(PORT) --unit $(UNIT) $(if $(WRITE),--write) $(if $(STEPS),--steps $(STEPS))
 
 clean: ## Remove caches (keeps .venv)
 	find . -path ./.venv -prune -o -name __pycache__ -type d -exec rm -rf {} +

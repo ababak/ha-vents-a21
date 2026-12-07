@@ -173,3 +173,27 @@ async def test_read_only_fields_cannot_be_written(unit: MockModbusUnit) -> None:
     """Fields the table marks read-only are refused."""
     with pytest.raises(AttributeError):
         await VentsA21(unit).settings.write("max_speed_number", 5)
+
+
+async def test_reads_the_clock(
+    unit: MockModbusUnit, fresh_unit: MockModbusUnit
+) -> None:
+    """The four clock registers make one date and time."""
+    old_board = VentsA21(unit)
+    new_board = VentsA21(fresh_unit)
+    assert old_board.settings.clock is None
+
+    await old_board.async_update()
+    await new_board.async_update()
+
+    assert old_board.settings.clock == datetime(2026, 12, 1, 16, 45, 47)
+    assert new_board.settings.clock == datetime(2026, 12, 7, 17, 42, 7)
+
+
+async def test_impossible_clock_reads_as_none(unit: MockModbusUnit) -> None:
+    """A clock holding no real date, as one that was never set, tells nothing."""
+    unit.holding[63] = 0  # day 0
+    device = VentsA21(unit)
+    await device.async_update()
+
+    assert device.settings.clock is None
