@@ -21,8 +21,9 @@ install: ## Create .venv with all dev dependencies (uv sync)
 lock: ## Update uv.lock to the newest allowed versions
 	$(UV) lock --upgrade
 
-test: ## Run the test suite
+test: ## Run the tests: Python, then the dashboard card (needs Node)
 	$(RUN) pytest
+	node --test tests/card.test.mjs
 
 lint: ## Check style and formatting with ruff
 	$(RUN) ruff check .

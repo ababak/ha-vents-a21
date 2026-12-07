@@ -1,6 +1,7 @@
 {
   "domain": "vents_a21_modbus",
   "name": "Vents A21",
+  "after_dependencies": ["frontend", "http"],
   "codeowners": ["@ababak"],
   "config_flow": true,
   "dependencies": ["modbus"],

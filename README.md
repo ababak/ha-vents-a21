@@ -1,7 +1,17 @@
+<p align="center">
+  <img src="custom_components/vents_a21_modbus/brand/icon@2x.png" width="112" height="112" alt="Vents A21 logo">
+</p>
+
 # Vents A21 for Home Assistant
+
+**English** | [Українська](README.uk.md)
 
 Local Modbus TCP integration for Vents (Blauberg) air handling units with the
 **A21 automation**, such as the VUT ... V5B EC series.
+
+<p align="center">
+  <img src="assets/card.png" width="860" alt="The dashboard card that comes with the integration, in the light and the dark theme: a house with the unit's air ducts, four air temperatures, both fans, the heater, heat recovery of 90 %, and buttons for the speed and the target temperature.">
+</p>
 
 It is built on the Modbus approach Home Assistant introduced in 2026: the
 register map lives in a small device library on top of
@@ -26,6 +36,9 @@ running on Linux. So are the clock drift sensor, the synchronize clock button
 (the drift read -1 s after it) and the option to keep the clock right, which
 opens and saves. The automatic setting itself has not had a clock far enough
 off to act on there.
+
+The dashboard card has run in a browser against made-up states only. It has
+not yet been seen on a real Home Assistant dashboard.
 
 ## Requirements
 
@@ -96,6 +109,46 @@ more than a minute off, turn on *Keep the unit's clock right* under
 **Configure**. It is off by default; a unit that does not take the new time is
 asked again an hour later.
 
+## Dashboard card
+
+The integration brings its own card: the unit as an air-flow scheme in a
+house, shown at the top of this page with example values. Nothing more needs
+installing. In the dashboard editor choose **Add
+card**, search for *Vents A21* and pick the unit. In YAML:
+
+```yaml
+type: custom:vents-a21-card
+device_id: 0123456789abcdef0123456789abcdef  # the unit, from its device page address
+name: Ventilation                            # optional, the device name otherwise
+```
+
+What it shows:
+
+- The four air temperatures at the four ends of the ducts. A duct is coloured
+  by the temperature of the air in it, cold blue to warm amber, so the heat
+  moving from the stale air to the fresh shows at a glance. Between the heat
+  exchanger and the heater there is no probe: that stretch is coloured by an
+  estimate, and no number is shown for it.
+- Both fans, with speed and rotation. Their spirals and the dots in the ducts
+  move as fast as the fans run, and stand still in standby.
+- Heat recovery efficiency in the exchanger, which fades as the bypass opens.
+- The heater, red and glowing with its output, only while it heats.
+- Days to the next filter replacement, the main timer while it runs, and what
+  the most serious raised alarm or warning means.
+
+What can be pressed:
+
+- **−** and **+** by the large figure change the speed. Less air stops at the
+  first speed: the card never switches the unit off. From standby, **+**
+  switches it on at the first speed. A speed set freely, as a percentage,
+  moves by 5 %.
+- **−** and **+** by the temperature change the target by one degree.
+- Any value opens its entity, with its history. The name opens the device page.
+
+The card follows the theme and the language of Home Assistant (English and
+Ukrainian; English otherwise). A part whose entity is disabled is left out.
+After an update of the integration, reload the browser page.
+
 ## Development
 
 Needs [uv](https://docs.astral.sh/uv/) and `make`; uv fetches Python 3.14 if
@@ -103,7 +156,7 @@ needed. Run `make` to list the tasks.
 
 ```bash
 make install   # .venv with the test and lint dependencies (uv sync)
-make check     # ruff + pytest
+make check     # ruff, pytest and the card's tests (these need Node)
 make brand     # brand/icon*.png from assets/brand/mark.svg
 ```
 
@@ -118,12 +171,17 @@ unit took the write.
 The device library in `custom_components/vents_a21_modbus/device/` does not import
 Home Assistant and can be used on its own.
 
+The dashboard card is one file with no dependencies and no build step,
+`custom_components/vents_a21_modbus/www/vents-a21-card.js`. What it works out
+is tested in `tests/card.test.mjs`; what it draws is not.
+
 The Modbus libraries in `pyproject.toml` are pinned to the versions Home
 Assistant's `modbus` integration installs, and a test fails when a newer Home
 Assistant moves them.
 
 The version is written in `manifest.json`, `pyproject.toml` and under Status
-above; a test fails when the three differ.
+in both READMEs; a test fails when they differ. Another test keeps the two
+READMEs alike in structure and checks that the files they point to exist.
 
 ## License
 

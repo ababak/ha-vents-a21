@@ -22,4 +22,5 @@ jobs:
       # uv installs the Python that pyproject.toml asks for.
       - uses: astral-sh/setup-uv@v10.4.2
       - run: make install
+      # The card's tests run on the Node that the runner comes with.
       - run: make check
