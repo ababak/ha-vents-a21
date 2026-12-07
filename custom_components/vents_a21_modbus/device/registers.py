@@ -8,6 +8,7 @@ and firmware-version registers confirm.
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from enum import IntEnum
 
 from modbus_connection.model import (
@@ -313,6 +314,34 @@ class Settings(Component):
     week_schedule = coil(2, writable=True)
     boost_active = coil(3)
     fireplace_active = coil(4)
+
+    @property
+    def clock(self) -> datetime | None:
+        """The unit's own date and time: local, and with no time zone.
+
+        ``None`` before the first reading, and while the registers hold no
+        real date. The weekday register is left out: the date implies it.
+        """
+        words = (
+            self.clock_minute_second,
+            self.clock_hour,
+            self.clock_day_weekday,
+            self.clock_month_year,
+        )
+        if None in words:
+            return None
+        minute_second, hour, day_weekday, month_year = words
+        try:
+            return datetime(
+                2000 + (month_year & 0xFF),
+                month_year >> 8,
+                day_weekday >> 8,
+                hour & 0xFF,
+                minute_second >> 8,
+                minute_second & 0xFF,
+            )
+        except ValueError:
+            return None
 
     @property
     def timer_duration(self) -> int | None:

@@ -311,6 +311,15 @@ SENSORS: tuple[VentsSensorDescription, ...] = (
     ),
 )
 
+CLOCK_DRIFT = SensorEntityDescription(
+    key="clock_drift",
+    translation_key="clock_drift",
+    device_class=SensorDeviceClass.DURATION,
+    state_class=SensorStateClass.MEASUREMENT,
+    native_unit_of_measurement=UnitOfTime.SECONDS,
+    entity_category=EntityCategory.DIAGNOSTIC,
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -320,9 +329,14 @@ async def async_setup_entry(
     """Set up the sensors the unit has hardware for."""
     coordinator = entry.runtime_data
     async_add_entities(
-        VentsSensor(coordinator, description)
-        for description in SENSORS
-        if description.exists_fn(coordinator.device)
+        [
+            *(
+                VentsSensor(coordinator, description)
+                for description in SENSORS
+                if description.exists_fn(coordinator.device)
+            ),
+            VentsClockDriftSensor(coordinator, CLOCK_DRIFT),
+        ]
     )
 
 
@@ -342,3 +356,16 @@ class VentsSensor(VentsEntity, SensorEntity):
         if self.entity_description.attributes_fn is None:
             return None
         return self.entity_description.attributes_fn(self.device)
+
+
+class VentsClockDriftSensor(VentsEntity, SensorEntity):
+    """How far the unit's clock is ahead of Home Assistant's, in seconds.
+
+    The week schedule runs on that clock. The unit keeps local time with no
+    time zone, so the comparison is with the local time here.
+    """
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the drift; negative for a clock that is behind."""
+        return self.coordinator.clock_drift

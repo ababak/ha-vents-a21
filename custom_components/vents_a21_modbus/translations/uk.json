@@ -278,6 +278,9 @@
       "bypass_position": {
         "name": "Положення байпаса"
       },
+      "clock_drift": {
+        "name": "Розбіжність годинника"
+      },
       "control_temperature": {
         "name": "Керуюча температура"
       },

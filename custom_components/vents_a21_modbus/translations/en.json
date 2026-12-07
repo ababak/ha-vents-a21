@@ -278,6 +278,9 @@
       "bypass_position": {
         "name": "Bypass position"
       },
+      "clock_drift": {
+        "name": "Clock drift"
+      },
       "control_temperature": {
         "name": "Control temperature"
       },

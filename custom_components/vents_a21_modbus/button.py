@@ -43,7 +43,6 @@ BUTTONS: tuple[VentsButtonDescription, ...] = (
         key="sync_clock",
         translation_key="sync_clock",
         entity_category=EntityCategory.CONFIG,
-        entity_registry_enabled_default=False,
         press_fn=lambda device: device.async_set_clock(dt_util.now()),
     ),
 )
