@@ -8,7 +8,7 @@ PORT    ?= 502
 FIXTURE ?= tests/probe_$(shell date +%Y_%m_%d).json
 
 .DEFAULT_GOAL := help
-.PHONY: help install lock test lint format check brand probe fixture command-check clean require-host
+.PHONY: help install lock test lint format check brand card probe fixture command-check clean require-host
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -37,6 +37,9 @@ check: lint test ## lint + test
 
 brand: ## Render brand/*.png from assets/brand/mark.svg
 	$(RUN) python scripts/build_brand.py
+
+card: ## Build the README's assets/card*.svg from the dashboard card (needs Node)
+	node scripts/build_card.mjs
 
 probe: require-host ## Print what the unit reports (read-only)
 	$(RUN) python scripts/vents_probe.py $(HOST) --port $(PORT) --unit $(UNIT)

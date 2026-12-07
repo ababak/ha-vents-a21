@@ -10,7 +10,7 @@ Local Modbus TCP integration for Vents (Blauberg) air handling units with the
 **A21 automation**, such as the VUT ... V5B EC series.
 
 <p align="center">
-  <img src="assets/card.png" width="860" alt="The dashboard card that comes with the integration, in the light and the dark theme: a house with the unit's air ducts, four air temperatures, both fans, the heater, heat recovery of 90 %, and buttons for the speed and the target temperature.">
+  <img src="assets/card.svg" width="860" alt="The dashboard card that comes with the integration, in the light and the dark theme: a house with the unit's air ducts, four air temperatures, both fans, the heater, heat recovery of 90 %, and buttons for the speed and the target temperature.">
 </p>
 
 It is built on the Modbus approach Home Assistant introduced in 2026: the
@@ -158,6 +158,7 @@ needed. Run `make` to list the tasks.
 make install   # .venv with the test and lint dependencies (uv sync)
 make check     # ruff, pytest and the card's tests (these need Node)
 make brand     # brand/icon*.png from assets/brand/mark.svg
+make card      # assets/card*.svg, the picture above, from the card (needs Node)
 ```
 
 `tests/probe_*.json` are dumps of a real unit that the tests replay.
