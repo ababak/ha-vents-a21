@@ -144,7 +144,13 @@ class VentsA21(Device):
         await self.modbus_unit.write_coil(COIL_RESET_ALARMS, True)
 
     async def async_set_clock(self, now: datetime) -> None:
-        """Set the unit's clock, which its week schedule runs on."""
+        """Set the unit's clock, which its week schedule runs on.
+
+        The unit takes the new time at its next own second tick, so its
+        clock ends up behind ``now`` by what was left of that second, plus
+        the part of a second ``now`` is cut by: up to two seconds in all.
+        Measured on firmware 0.43.
+        """
         await self.modbus_unit.write_registers(
             REGISTER_RTC,
             [

@@ -45,9 +45,10 @@ from custom_components.vents_a21_modbus.device import (  # noqa: E402
 
 # The unit's clock, which runs on between two readings.
 _CLOCK_REGISTERS = range(61, 65)
-# Seconds a clock just set may be away from this computer's: both count
-# whole seconds, and the write and the reading take their time.
-_CLOCK_TOLERANCE = 2
+# Seconds a clock just set may be away from this computer's. The unit takes
+# a new time at its next second tick, which leaves it up to two seconds
+# behind, and it reads in whole seconds, which hides up to one more.
+_CLOCK_TOLERANCE = 3
 
 
 @dataclass(frozen=True)
@@ -180,6 +181,8 @@ async def _run_step(device: VentsA21, step: Step) -> bool:
     before = step.read(device)
     wanted = step.other(before)
     print(f"\n{_plan(step, before, wanted)}")
+    if step.took(before, wanted):
+        print("  it reads so already: the unit taking the write will not show")
     took = False
     # A step that leaves its change in place has nothing to put back.
     restored = not step.put_back

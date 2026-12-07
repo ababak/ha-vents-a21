@@ -15,10 +15,10 @@ connection between every consumer. That matters here, because the unit accepts
 Version 1.0.0. Reading is checked against register dumps of a real unit
 (firmware 0.43). The automated tests cover writing against a simulated unit.
 On the real unit these commands are confirmed: speed number, timer duration
-and the timer switch (`make command-check`). Power, operation mode, target
+and the timer switch (`make command-check`), and setting the clock, the one
+command sent as a write of several registers. Power, operation mode, target
 temperature, bypass mode and the reset buttons use the same write paths but
-have not been tried on hardware yet. Neither has setting the clock, the one
-command sent as a write of several registers.
+have not been tried on hardware yet.
 
 Installing from the Marketplace, recognising the unit by its MAC address and
 **Reconfigure** are confirmed on a Home Assistant install running on Linux.
@@ -86,7 +86,8 @@ Clock drift is the unit's clock minus Home Assistant's local time, in seconds:
 positive for a clock that runs ahead. The week schedule runs on that clock,
 which keeps local time with no time zone, so it shows an hour of drift after a
 daylight saving change. The synchronize clock button sets it to Home
-Assistant's time.
+Assistant's time; the unit takes a new time at its next second tick, so a
+second or two of drift remain.
 
 ## Development
 
@@ -105,7 +106,8 @@ no other Modbus client connected); `make probe HOST=<unit ip>` prints what the
 unit reports. `make command-check HOST=<unit ip>` shows a few small, reversible
 changes it would make to prove the commands on your unit, and `WRITE=1` carries
 them out. `STEPS=clock` checks setting the clock instead, which is left at your
-computer's time.
+computer's time; on a clock that is right already it cannot tell whether the
+unit took the write.
 The device library in `custom_components/vents_a21_modbus/device/` does not import
 Home Assistant and can be used on its own.
 
