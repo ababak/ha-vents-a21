@@ -49,6 +49,24 @@ async def test_decodes_readings(unit: MockModbusUnit) -> None:
     assert status.timer_remaining_minutes == 0
 
 
+async def test_decodes_readings_without_alarms(fresh_unit: MockModbusUnit) -> None:
+    """A unit with a new filter and nothing raised reads as such."""
+    device = VentsA21(fresh_unit)
+    report = await device.async_update()
+
+    assert report.complete
+    status = device.status
+    assert status.outdoor_temperature == 1.5
+    assert status.exhaust_temperature == 2.6
+    assert status.main_heater_output == 62
+    assert status.filter_state is FilterState.CLEAN
+    assert (status.filter_timer_days, status.filter_timer_hours) == (89, 20)
+    assert status.alarm_state is AlarmState.NONE
+    assert status.active_alarm_codes == []
+    # The counter starts over after a factory reset: it was 164 days before.
+    assert status.operating_hours == pytest.approx(3 + 50 / 60, abs=0.01)
+
+
 async def test_decodes_settings(unit: MockModbusUnit) -> None:
     """The settings decode to what the unit showed."""
     device = VentsA21(unit)

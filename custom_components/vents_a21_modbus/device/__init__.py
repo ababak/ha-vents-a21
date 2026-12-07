@@ -16,6 +16,7 @@ from .registers import (
     COIL_RESET_ALARMS,
     COIL_RESET_FILTER_TIMER,
     REGISTER_RTC,
+    REGISTER_TIMER_DURATION,
     SPEED_MODE_MANUAL,
     AlarmState,
     BypassMode,
@@ -105,7 +106,10 @@ class VentsA21(Device):
         if not 0 <= minutes <= 23 * 60 + 59:
             raise ValueError(f"{minutes} min is outside 0..1439")
         hours, rest = divmod(int(minutes), 60)
-        await self.modbus_unit.write_register(51, hours << 8 | rest)
+        # One write of the whole register: both bytes change together.
+        await self.modbus_unit.write_register(
+            REGISTER_TIMER_DURATION, hours << 8 | rest
+        )
 
     async def async_reset_filter_timer(self) -> None:
         """Restart the countdown to the next filter replacement."""

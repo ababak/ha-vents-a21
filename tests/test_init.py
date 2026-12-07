@@ -7,7 +7,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 
@@ -150,10 +150,32 @@ async def test_refused_command_raises(
     """A write the unit does not take surfaces as an error to the user."""
     shared_unit.fail_write(0, ModbusTimeoutError("no answer"), register_type="coil")
 
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as raised:
         await hass.services.async_call(
             "fan", "turn_off", {"entity_id": "fan.vents_a21"}, blocking=True
         )
+
+    assert raised.value.translation_key == "command_failed"
+
+
+async def test_forbidden_value_never_reaches_the_unit(
+    hass: HomeAssistant, loaded: MockConfigEntry, writes: list
+) -> None:
+    """A value the number's range allows but the table forbids is refused.
+
+    The filter interval is 0 (off) or 70 to 365 days: a range with a gap,
+    which a number entity cannot express.
+    """
+    with pytest.raises(ServiceValidationError) as raised:
+        await hass.services.async_call(
+            "number",
+            "set_value",
+            {"entity_id": "number.vents_a21_filter_replacement_interval", "value": 30},
+            blocking=True,
+        )
+
+    assert raised.value.translation_key == "invalid_value"
+    assert writes == []
 
 
 async def test_setup_retries_while_unit_is_silent(

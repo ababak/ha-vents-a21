@@ -12,7 +12,15 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.vents_a21_modbus.const import CONF_UNIT_ID, DOMAIN
 
-PROBE = Path(__file__).parent / "probe_2026_12_01.json"
+DUMPS = Path(__file__).parent
+PROBE = DUMPS / "probe_2026_12_01.json"
+
+
+def _unit_from(dump: str) -> MockModbusUnit:
+    """A mock unit that answers what a real one did when the dump was taken."""
+    mock_unit = MockModbusConnection().for_unit(1)
+    mock_unit.load_raw(json.loads((DUMPS / dump).read_text()))
+    return mock_unit
 
 
 @pytest.fixture(autouse=True)
@@ -22,10 +30,14 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 @pytest.fixture
 def unit() -> MockModbusUnit:
-    """A mock unit holding what a real A21 answered on 2026-12-01."""
-    mock_unit = MockModbusConnection().for_unit(1)
-    mock_unit.load_raw(json.loads(PROBE.read_text()))
-    return mock_unit
+    """A real A21 on 2026-12-01: frost outside, filter due, one warning."""
+    return _unit_from(PROBE.name)
+
+
+@pytest.fixture
+def fresh_unit() -> MockModbusUnit:
+    """The same A21 on 2026-12-07: above zero, new filter, nothing raised."""
+    return _unit_from("probe_2026_12_07.json")
 
 
 @pytest.fixture

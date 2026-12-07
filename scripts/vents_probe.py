@@ -96,6 +96,9 @@ HR = {
     58: "HR_SetFILTER_TIMER days",
     74: "HR_BPS_ROTOR_MODE (0 closed,1 open,2 auto)",
 }
+# Stop before HR124-125, the engineering menu password: it has no place in a
+# terminal log or in a fixture committed to the repository.
+HOLDING_COUNT = 124
 COILS = [
     "CL_POWER",
     "CL_TIMER",
@@ -256,7 +259,7 @@ def write_fixture(c, path):
     """Save what the unit answers in the format tests/conftest.py loads."""
     data = {
         "input": dump(c, 4, 54),
-        "holding": dump(c, 3, 125),
+        "holding": dump(c, 3, HOLDING_COUNT),
         "coil": dump(c, 1, 26),
         "discrete": dump(c, 2, 72),
     }
@@ -315,8 +318,8 @@ def main():
                 val = str(v)
             print(f"  {i:3d} {name:26s} {val:24s} {desc}")
 
-    section("Holding registers 0-124 (fn 3), raw unsigned")
-    hr = safe("read", lambda: c.read(3, 0, 125))
+    section(f"Holding registers 0-{HOLDING_COUNT - 1} (fn 3), raw unsigned")
+    hr = safe("read", lambda: c.read(3, 0, HOLDING_COUNT))
     if hr:
         for i, v in enumerate(hr):
             if i in HR:

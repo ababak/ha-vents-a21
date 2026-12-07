@@ -302,5 +302,13 @@
         "name": "Тижневий розклад"
       }
     }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Установка не прийняла команду: {error}"
+    },
+    "invalid_value": {
+      "message": "Установка не приймає таке значення: {error}"
+    }
   }
 }

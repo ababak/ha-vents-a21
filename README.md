@@ -69,9 +69,22 @@ make check     # ruff + pytest
 make brand     # brand/icon*.png from assets/brand/mark.svg
 ```
 
-`tests/probe_2026_12_01.json` is a dump of a real unit that the tests replay.
+`tests/probe_*.json` are dumps of a real unit that the tests replay.
 `make fixture HOST=<unit ip>` saves a new one from your unit (read-only, needs
 no other Modbus client connected); `make probe HOST=<unit ip>` prints what the
 unit reports.
 The device library in `custom_components/vents_a21_modbus/device/` does not import
 Home Assistant and can be used on its own.
+
+The Modbus libraries in `pyproject.toml` are pinned to the versions Home
+Assistant's `modbus` integration installs, and a test fails when a newer Home
+Assistant moves them.
+
+## License
+
+Copyright 2026 Andriy Babak. Licensed under the
+[Apache License, Version 2.0](LICENSE).
+
+The register map and everything else known about the unit come from the
+vendor's Modbus table for the A21 automation (V55-8-1UA-02) and from readings
+of a real unit.

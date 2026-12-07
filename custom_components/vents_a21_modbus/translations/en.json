@@ -302,5 +302,13 @@
         "name": "Week schedule"
       }
     }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "The ventilation unit did not take the command: {error}"
+    },
+    "invalid_value": {
+      "message": "The unit does not accept this value: {error}"
+    }
   }
 }
