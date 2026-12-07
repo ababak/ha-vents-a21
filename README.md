@@ -12,7 +12,7 @@ connection between every consumer. That matters here, because the unit accepts
 
 ## Status
 
-Version 0.1.0. Reading is checked against register dumps of a real unit
+Version 1.0.0. Reading is checked against register dumps of a real unit
 (firmware 0.43). The automated tests cover writing against a simulated unit.
 On the real unit these commands are confirmed: speed number, timer duration
 and the timer switch (`make command-check`). Power, operation mode, target
