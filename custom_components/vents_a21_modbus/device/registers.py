@@ -21,6 +21,8 @@ from modbus_connection.model import (
     raw_register,
 )
 
+from .alarms import AlarmCode, by_seriousness
+
 # A temperature probe that is not fitted reads -32768, a shorted one +32767.
 _TEMPERATURE_NAN = (0x8000, 0x7FFF)
 
@@ -220,6 +222,11 @@ class Status(Component):
             for code in range(ALARM_CODE_COUNT)
             if getattr(self, f"alarm_code_{code}")
         ]
+
+    @property
+    def active_alarms(self) -> list[AlarmCode]:
+        """What is raised right now, the most serious first."""
+        return by_seriousness(self.active_alarm_codes)
 
     @property
     def operating_hours(self) -> float | None:

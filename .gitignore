@@ -3,8 +3,9 @@ __pycache__/
 .ruff_cache/
 .venv/
 
-# Vendor manual, kept locally as a primary source; not ours to redistribute.
-docs/*.pdf
+# Vendor manuals and tables, kept locally as primary sources; not ours to
+# redistribute. Anything we may share belongs in docs/ instead.
+vendor/
 
 # Dependency versions are resolved fresh on each `make install`.
 uv.lock

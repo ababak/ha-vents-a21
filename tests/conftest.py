@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import asynccontextmanager
 import json
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from modbus_connection.mock import MockModbusConnection, MockModbusUnit
 import pytest
@@ -26,6 +26,20 @@ def _unit_from(dump: str) -> MockModbusUnit:
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
     """Let Home Assistant load the integration under test."""
+
+
+@pytest.fixture(autouse=True)
+def mac_lookup() -> Iterator[MagicMock]:
+    """The operating system's answer to "whose MAC is at this address?".
+
+    Nothing by default, as for a unit behind a router; a test sets
+    ``return_value`` to put the unit on the local network.
+    """
+    with patch(
+        "custom_components.vents_a21_modbus.network.get_mac_address",
+        return_value=None,
+    ) as lookup:
+        yield lookup
 
 
 @pytest.fixture

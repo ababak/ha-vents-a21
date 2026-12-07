@@ -8,7 +8,7 @@ PORT    ?= 502
 FIXTURE ?= tests/probe_$(shell date +%Y_%m_%d).json
 
 .DEFAULT_GOAL := help
-.PHONY: help install lock test lint format check brand probe fixture clean require-host
+.PHONY: help install lock test lint format check brand probe fixture command-check clean require-host
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -42,6 +42,9 @@ probe: require-host ## Print what the unit reports (read-only)
 
 fixture: require-host ## Save a register dump for the tests (FIXTURE=path)
 	$(RUN) python scripts/vents_probe.py $(HOST) --port $(PORT) --unit $(UNIT) --json $(FIXTURE)
+
+command-check: require-host ## Show what a command check would change; WRITE=1 carries it out
+	$(RUN) python scripts/vents_command_check.py $(HOST) --port $(PORT) --unit $(UNIT) $(if $(WRITE),--write)
 
 clean: ## Remove caches (keeps .venv)
 	find . -path ./.venv -prune -o -name __pycache__ -type d -exec rm -rf {} +

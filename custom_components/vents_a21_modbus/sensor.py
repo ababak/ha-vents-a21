@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -28,7 +29,13 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from .coordinator import VentsConfigEntry
-from .device import AlarmState, FilterState, VentilationMode, VentsA21
+from .device import (
+    ALARM_CODES,
+    AlarmState,
+    FilterState,
+    VentilationMode,
+    VentsA21,
+)
 from .entity import VentsEntity
 
 PARALLEL_UPDATES = 0
@@ -41,6 +48,7 @@ class VentsSensorDescription(SensorEntityDescription):
     value_fn: Callable[[VentsA21], StateType]
     # Whether the unit has the hardware behind this sensor; checked at setup.
     exists_fn: Callable[[VentsA21], bool] = lambda device: True
+    attributes_fn: Callable[[VentsA21], dict[str, Any]] | None = None
 
 
 def _temperature(key: str, **kwargs) -> VentsSensorDescription:
@@ -74,6 +82,25 @@ def _fitted(key: str) -> Callable[[VentsA21], bool]:
 
 def _mode(mode: VentilationMode) -> Callable[[VentsA21], bool]:
     return lambda device: device.settings.ventilation_mode is mode
+
+
+ALARM_MESSAGE_NONE = "none"
+ALARM_MESSAGE_UNKNOWN = "unknown"
+
+
+def _alarm_message(device: VentsA21) -> str:
+    """The most serious thing raised right now, as a translatable state."""
+    alarms = device.status.active_alarms
+    return alarms[0].key if alarms else ALARM_MESSAGE_NONE
+
+
+def _alarm_attributes(device: VentsA21) -> dict[str, Any]:
+    """Everything raised right now, for automations and notifications."""
+    alarms = device.status.active_alarms
+    return {
+        "codes": [alarm.code for alarm in alarms],
+        "descriptions": [alarm.description for alarm in alarms],
+    }
 
 
 SENSORS: tuple[VentsSensorDescription, ...] = (
@@ -234,6 +261,26 @@ SENSORS: tuple[VentsSensorDescription, ...] = (
         ),
     ),
     VentsSensorDescription(
+        key="alarm_message",
+        translation_key="alarm_message",
+        device_class=SensorDeviceClass.ENUM,
+        options=[
+            ALARM_MESSAGE_NONE,
+            *(alarm.key for alarm in ALARM_CODES.values()),
+            ALARM_MESSAGE_UNKNOWN,
+        ],
+        value_fn=_alarm_message,
+        attributes_fn=_alarm_attributes,
+    ),
+    VentsSensorDescription(
+        key="heat_recovery_efficiency",
+        translation_key="heat_recovery_efficiency",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
+        value_fn=lambda device: device.heat_recovery_efficiency,
+    ),
+    VentsSensorDescription(
         key="timer_remaining",
         translation_key="timer_remaining",
         device_class=SensorDeviceClass.DURATION,
@@ -288,3 +335,10 @@ class VentsSensor(VentsEntity, SensorEntity):
     def native_value(self) -> StateType:
         """Return the reading."""
         return self.entity_description.value_fn(self.device)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return what the reading alone does not tell."""
+        if self.entity_description.attributes_fn is None:
+            return None
+        return self.entity_description.attributes_fn(self.device)

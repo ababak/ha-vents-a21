@@ -1,13 +1,27 @@
 {
   "config": {
     "abort": {
-      "already_configured": "This unit is already configured."
+      "already_configured": "This unit is already configured.",
+      "reconfigure_successful": "The unit's address was updated."
     },
     "error": {
       "cannot_connect": "The unit did not answer. Check the address, and that no other Modbus client is connected: the unit accepts only one Modbus TCP connection at a time.",
       "unsupported_device": "The device answered, but it does not report itself as an A21 controller."
     },
     "step": {
+      "reconfigure": {
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Modbus address"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the unit.",
+          "port": "Modbus TCP port, 502 unless changed.",
+          "unit_id": "Modbus address set in the unit, 1 by default."
+        },
+        "description": "Change where the unit is reached, for example after it got a new IP address or a new control board. Entities and their history are kept."
+      },
       "user": {
         "data": {
           "host": "Host",
@@ -192,6 +206,67 @@
       "alarm_codes": {
         "name": "Alarm codes"
       },
+      "alarm_message": {
+        "name": "Alarm message",
+        "state": {
+          "battery_low": "Clock battery low; the week schedule may misbehave",
+          "bypass_freeze_protection_failed": "The bypass cannot keep the heat exchanger from freezing",
+          "bypass_manual": "Bypass in manual mode",
+          "co2_sensor_missing": "CO2 sensor missing",
+          "cooler_manual": "Cooler in manual mode",
+          "exhaust_sensor_missing": "Exhaust air temperature sensor missing",
+          "exhaust_sensor_short": "Exhaust air temperature sensor shorted",
+          "external_co2_sensor_missing": "External CO2 sensor silent",
+          "external_humidity_sensor_missing": "External humidity sensor silent",
+          "external_pm25_sensor_missing": "External PM2.5 sensor silent",
+          "external_voc_sensor_missing": "External VOC sensor silent",
+          "extract_fan_fault": "Extract fan fault",
+          "extract_filter_dirty": "Extract air filter clogged",
+          "extract_sensor_missing": "Extract air temperature sensor missing",
+          "extract_sensor_short": "Extract air temperature sensor shorted",
+          "fan_freeze_protection_failed": "The supply fan cannot keep the heat exchanger from freezing",
+          "filter_timer_elapsed": "Filter timer ran out; replace the filters",
+          "fire_alarm": "Fire alarm input triggered",
+          "fireplace_mode_locked": "Fireplace mode is blocked by the freeze protection",
+          "freeze_protection_by_fan": "Freeze protection moved from the bypass to the supply fan",
+          "freeze_protection_disabled": "Freeze protection is switched off",
+          "freezing_danger": "The heat exchanger may freeze",
+          "humidity_sensor_missing": "Humidity sensor missing",
+          "main_heater_manual": "Main heater in manual mode",
+          "main_heater_thermostat": "Main heater safety thermostat tripped",
+          "none": "Nothing raised",
+          "outdoor_sensor_missing": "Outdoor air temperature sensor missing",
+          "outdoor_sensor_short": "Outdoor air temperature sensor shorted",
+          "pm25_sensor_missing": "PM2.5 sensor missing",
+          "preheater_freeze_protection_failed": "The preheater cannot keep the heat exchanger from freezing",
+          "preheater_manual": "Preheater in manual mode",
+          "preheater_thermostat": "Preheater safety thermostat tripped",
+          "room_sensor_missing": "No room temperature from the control panel; the supply air sensor is used",
+          "rotor_fault": "Rotary heat exchanger not working properly",
+          "rotor_manual": "Rotary heat exchanger in manual mode",
+          "supply_fan_fault": "Supply fan fault",
+          "supply_filter_dirty": "Supply air filter clogged",
+          "supply_sensor_missing": "Supply air temperature sensor missing",
+          "supply_sensor_short": "Supply air temperature sensor shorted",
+          "supply_temperature_low": "Supply air too cold",
+          "unknown": "Unknown code",
+          "voc_sensor_missing": "VOC sensor missing",
+          "water_flow_missing": "No water flow",
+          "water_preheat_timeout": "Return water did not warm up in time before the start",
+          "water_pressure_missing": "No water pressure",
+          "water_sensor_missing": "Return water temperature sensor missing",
+          "water_sensor_short": "Return water temperature sensor shorted",
+          "water_temperature_low": "Return water too cold"
+        },
+        "state_attributes": {
+          "codes": {
+            "name": "Codes"
+          },
+          "descriptions": {
+            "name": "Descriptions"
+          }
+        }
+      },
       "alarm_state": {
         "name": "Alarm state",
         "state": {
@@ -250,6 +325,9 @@
       },
       "filter_timer_days": {
         "name": "Filter replacement in"
+      },
+      "heat_recovery_efficiency": {
+        "name": "Heat recovery efficiency"
       },
       "main_heater_output": {
         "name": "Heater output"

@@ -22,6 +22,8 @@ test = [
     "modbus-connection[tmodbus]==4.12.4",
     "tmodbus==0.6.2",
     "pymodbus==3.13.1",
+    # The integration's own requirement (manifest.json), as core pins it.
+    "getmac==0.9.5",
     # Renders assets/brand/mark.svg to PNG (scripts/build_brand.py); a wheel,
     # no system libraries needed.
     "resvg-py",

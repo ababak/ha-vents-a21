@@ -125,6 +125,17 @@ def describe_alarm(code: int) -> AlarmCode:
     return AlarmCode(code, None, "unknown", f"Unknown code {code}")
 
 
+_RANK = {AlarmSeverity.ALARM: 0, AlarmSeverity.WARNING: 1, None: 2}
+
+
+def by_seriousness(codes: Iterable[int]) -> list[AlarmCode]:
+    """Describe the codes: alarms first, then warnings, then unknown ones."""
+    return sorted(
+        (describe_alarm(code) for code in codes),
+        key=lambda alarm: (_RANK[alarm.severity], alarm.code),
+    )
+
+
 def worst_severity(codes: Iterable[int]) -> AlarmSeverity | None:
     """Return the most serious severity among the codes, if any is known."""
     severities = {describe_alarm(code).severity for code in codes}

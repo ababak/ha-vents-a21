@@ -12,9 +12,12 @@ connection between every consumer. That matters here, because the unit accepts
 
 ## Status
 
-Version 0.1.0. Reading is checked against a register dump of a real unit
-(firmware 0.43). The automated tests cover writing against a simulated unit;
-**commands have not yet been confirmed on real hardware.**
+Version 0.1.0. Reading is checked against register dumps of a real unit
+(firmware 0.43). The automated tests cover writing against a simulated unit.
+On the real unit these commands are confirmed: speed number, timer duration
+and the timer switch (`make command-check`). Power, operation mode, target
+temperature, bypass mode and the reset buttons use the same write paths but
+have not been tried on hardware yet.
 
 ## Requirements
 
@@ -34,13 +37,19 @@ and restart Home Assistant.
 Then go to **Settings > Devices & services > Add integration > Vents A21** and
 enter the unit's IP address. Port 502 and Modbus address 1 are the defaults.
 
+If the unit gets another IP address, or a new control board, open the
+integration's menu and choose **Reconfigure**: the entry is pointed at the new
+address, and the entities keep their history. A unit on the same network as
+Home Assistant is recognised by its MAC address, so adding it again at a new
+address updates the existing entry instead of creating a second one.
+
 ## Entities
 
 | Entity | What it does |
 | --- | --- |
 | Fan | On/standby, preset speeds 1 to 3 (up to 5 if the unit has them), free percentage (manual speed mode) |
 | Climate | Target temperature 15 to 30 °C, mode: fan only / heat / cool / auto, current action |
-| Sensors | Outdoor, supply, extract and exhaust air temperatures, fan speed and rotation, heater output, bypass position, filter state and countdown, alarm state and active alarm codes, timer countdown, operating time, clock battery |
+| Sensors | Outdoor, supply, extract and exhaust air temperatures, fan speed and rotation, heater output, bypass position, heat recovery efficiency, filter state and countdown, alarm state, active alarm codes and what the most serious one means, timer countdown, operating time, clock battery |
 | Binary sensors | Alarm, warning, filter, heater, Boost, fireplace mode; raw controller inputs (disabled by default) |
 | Switches | Timer, week schedule |
 | Selects | Control mode (ventilation / heating / cooling / auto, as in the vendor's app), bypass mode, timer speed |
@@ -58,6 +67,11 @@ coefficients and the other engineering-menu settings.
 Boost and fireplace mode are read-only in the unit's Modbus table: they are
 started by the switch inputs, not over Modbus.
 
+Heat recovery efficiency is measured on the exhaust side, (extract − exhaust) /
+(extract − outdoor), because the supply probe sits after the reheater. It
+reads *unknown* while the fans stand, the bypass is fully open, or room and
+outdoor air are within 3 °C of each other.
+
 ## Development
 
 Needs [uv](https://docs.astral.sh/uv/) and `make`; uv fetches Python 3.14 if
@@ -72,7 +86,9 @@ make brand     # brand/icon*.png from assets/brand/mark.svg
 `tests/probe_*.json` are dumps of a real unit that the tests replay.
 `make fixture HOST=<unit ip>` saves a new one from your unit (read-only, needs
 no other Modbus client connected); `make probe HOST=<unit ip>` prints what the
-unit reports.
+unit reports. `make command-check HOST=<unit ip>` shows a few small, reversible
+changes it would make to prove the commands on your unit, and `WRITE=1` carries
+them out.
 The device library in `custom_components/vents_a21_modbus/device/` does not import
 Home Assistant and can be used on its own.
 

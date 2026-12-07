@@ -11,6 +11,8 @@ from datetime import datetime
 from modbus_connection import ModbusUnit
 from modbus_connection.model import Device, UpdateReport
 
+from .alarms import ALARM_CODES, AlarmCode, AlarmSeverity, describe_alarm
+from .derived import heat_recovery_efficiency
 from .registers import (
     ALARM_CODE_COUNT,
     COIL_RESET_ALARMS,
@@ -31,9 +33,12 @@ from .registers import (
 )
 
 __all__ = [
+    "ALARM_CODES",
     "ALARM_CODE_COUNT",
     "DEVICE_TYPE_A21",
     "SPEED_MODE_MANUAL",
+    "AlarmCode",
+    "AlarmSeverity",
     "AlarmState",
     "BypassMode",
     "CoolerType",
@@ -46,6 +51,7 @@ __all__ = [
     "UnsupportedDeviceError",
     "VentilationMode",
     "VentsA21",
+    "describe_alarm",
 ]
 
 DEVICE_TYPE_A21 = 1
@@ -85,6 +91,24 @@ class VentsA21(Device):
     async def async_read_all_raw(self) -> dict[str, dict[int, int | bool]]:
         """Read every mapped register and bit, undecoded."""
         return await self.async_read_raw(_COMPONENTS)
+
+    @property
+    def heat_recovery_efficiency(self) -> float | None:
+        """How much heat the exchanger recovers right now, in percent.
+
+        ``None`` while there is nothing to measure: a fan stands still, or
+        the air goes past the exchanger through a fully open bypass.
+        """
+        status = self.status
+        if not status.supply_fan_speed or not status.extract_fan_speed:
+            return None
+        if status.bypass_position == 100:
+            return None
+        return heat_recovery_efficiency(
+            status.outdoor_temperature,
+            status.extract_temperature,
+            status.exhaust_temperature,
+        )
 
     async def async_set_power(self, on: bool) -> None:
         """Switch the unit on or to standby."""

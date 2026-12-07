@@ -4,7 +4,7 @@
 Only uses read functions (1, 2, 3, 4) - nothing is written to the unit.
 No dependencies beyond the Python 3 standard library.
 
-    python3 scripts/vents_probe.py                 # 192.0.2.10:502, unit 1
+    python3 scripts/vents_probe.py 192.0.2.10                 # port 502, unit 1
     python3 scripts/vents_probe.py 192.0.2.10 --unit 1 --loops 20
     python3 scripts/vents_probe.py 192.0.2.10 --json tests/probe_2026_12_01.json
 
@@ -272,7 +272,7 @@ def write_fixture(c, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("host", nargs="?", default="192.0.2.10")
+    ap.add_argument("host", help="IP address or hostname of the unit")
     ap.add_argument("--port", type=int, default=502)
     ap.add_argument("--unit", type=int, default=1)
     ap.add_argument("--timeout", type=float, default=5.0)
