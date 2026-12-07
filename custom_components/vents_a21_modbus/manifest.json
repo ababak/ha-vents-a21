@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/ababak/ha-vents-a21/issues",
   "loggers": ["getmac", "modbus_connection", "tmodbus"],
   "requirements": ["getmac>=0.9.5,<1"],
-  "version": "0.1.0"
+  "version": "1.0.0"
 }
