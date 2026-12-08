@@ -1,0 +1,41 @@
+name: Validate
+
+# The two checks the Marketplace catalog (hacs/default) asks for. Their rules
+# live upstream and change without a commit here, hence the daily run.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # No checkout: the action reads the repository through the GitHub API.
+      # Both actions are meant to be followed by branch, not pinned: each one
+      # runs the latest upstream image whatever ref is named here.
+      - uses: hacs/action@main
+        with:
+          category: integration
+          # The token is read-only, so the action could not post its comment.
+          comment: "false"
+
+  hassfest:
+    name: hassfest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: home-assistant/actions/hassfest@master
