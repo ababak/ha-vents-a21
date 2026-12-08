@@ -2,6 +2,7 @@
   "domain": "vents_a21_modbus",
   "name": "Vents A21",
   "after_dependencies": ["frontend", "http"],
+  "categories": ["climate.fans_ventilation"],
   "codeowners": ["@ababak"],
   "config_flow": true,
   "dependencies": ["modbus"],
